@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Folder — не всё должно быть практичным</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#e8eaee;--sheet:#fff;--ink:#14151a;--mute:#5c606b;--blue:#2438e8;--lime:#d8f26a;--head:'Unbounded',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{font:15px/1.55 'Golos Text',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;height:64px;padding:0 4vw;background:var(--paper);border-bottom:1px solid var(--ink)}
+.logo{font:700 18px var(--head);margin-right:auto}
+header nav{display:flex;gap:22px}
+header a:hover{color:var(--blue)}
+.pill{border:1px solid var(--ink);border-radius:99px;padding:6px 16px}
+.pill.on,.pill:hover{background:var(--ink);color:#fff}
+.hero{display:grid;grid-template-columns:1fr;min-height:calc(100vh - 64px);background:var(--blue);color:#fff}
+.hero>div:first-child{padding:6vw 4vw;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+h1{font:700 clamp(30px,5.2vw,82px)/1.05 var(--head);letter-spacing:-.03em}
+.hero p{max-width:42ch;margin-bottom:20px}
+.cta{display:inline-block;background:var(--lime);color:var(--ink);padding:14px 26px;border-radius:99px;font-weight:600}
+section{padding:72px 4vw 0}
+.tab{display:inline-block;font:400 clamp(18px,2.4vw,30px) var(--head);background:var(--sheet);padding:16px 56px 12px 24px;clip-path:polygon(0 0,calc(100% - 34px) 0,100% 100%,0 100%);border-radius:14px 0 0 0}
+.sheet{background:var(--sheet);border-radius:0 14px 14px 14px;padding:clamp(18px,3vw,40px)}
+.product{display:grid;grid-template-columns:1fr;gap:40px}
+h2{font:400 clamp(22px,2.6vw,36px)/1.2 var(--head);margin-bottom:12px}
+.price{font-weight:600;font-size:18px;margin-bottom:20px}
+.dots{display:flex;gap:8px;margin:8px 0}
+.dot{width:24px;height:24px;border-radius:50%;border:1px solid #0004}
+.dot.on{outline:2px solid var(--ink);outline-offset:2px}
+.add{width:100%;padding:15px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;margin:20px 0}
+.add:hover{background:var(--blue)}
+details{border-top:1px solid #0002;padding:12px 0}
+summary{cursor:pointer;font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.tools input{margin-left:auto;border:0;border-bottom:1px solid var(--ink);background:none;padding:6px 0;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:36px 16px}
+.pic{position:relative;background:var(--paper);border-radius:8px;aspect-ratio:4/5;display:grid;place-items:center}
+.pic svg{width:74%}
+.plus{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;background:var(--sheet);font-size:22px}
+.plus:hover{background:var(--lime)}
+.card h3{font-size:15px;font-weight:500;margin-top:10px}
+.card .dot{width:16px;height:16px}
+footer{margin-top:80px;background:var(--ink);color:#fff;padding:56px 4vw;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:32px}
+footer h4{font:400 15px var(--head);margin-bottom:12px}
+footer a,footer span{display:block;opacity:.75;margin-bottom:5px}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(400px,100%);border:0;padding:24px;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:#14151a88}
+.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #0002;padding:12px 0}
+.row button{color:var(--blue)}
+@media(max-width:820px){header nav{display:none}.tools input{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="#top">The Folder</a>
+<nav><a href="#new">Новинка</a><a href="#catalog">Каталог</a><a href="#help">Помощь</a></nav>
+<button class="pill" id="open">Корзина <b id="count">0</b></button>
+</header>
+<main id="top">
+<div class="hero">
+<div>
+<h1>Не всё должно быть практичным</h1>
+<div>
+<p>Одежда, которую откладывают в отдельную папку: на случай, когда хочется выглядеть не «нормально», а по-своему.</p>
+<a class="cta" href="#catalog">Смотреть каталог</a>
+</div>
+</div>
+</div>
+<section id="new">
+<div class="tab">Новинка</div>
+<div class="sheet product">
+<div>
+<h2>Шорты в клетку с высокой посадкой</h2>
+<div class="price">22,95 €</div>
+<div>Цвет: <span id="color">чёрный</span></div>
+<div class="dots" id="heroDots"></div>
+<button class="add" id="heroAdd">Добавить в корзину</button>
+<details open><summary>Описание</summary>Подкладка в тон, потайная молния спереди. Рост модели 173 см.</details>
+<details><summary>Состав и уход</summary>Информация появится перед стартом продаж.</details>
+<details><summary>Доставка и возврат</summary>Информация появится перед стартом продаж.</details>
+</div>
+</div>
+</section>
+<section id="catalog">
+<div class="tab">Каталог</div>
+<div class="sheet">
+<div class="tools" id="tools"><input id="q" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию"></div>
+<div class="grid" id="grid"></div>
+<p id="empty" hidden>Ничего не нашлось. Измените запрос или выберите «Всё».</p>
+</div>
+</section>
+</main>
+<footer id="help">
+<div><h4>The Folder</h4><span>Не всё должно быть практичным.</span></div>
+<div><h4>Помощь</h4><span>Доставка и оплата</span><span>Обмен и возврат</span><span>Таблица размеров</span></div>
+<div><h4>Мы в соцсетях</h4><span>Instagram</span><span>Pinterest</span><span>TikTok</span><span>YouTube</span></div>
+</footer>
+<dialog id="cart" aria-label="Корзина">
+<div class="row"><h2>Корзина</h2><button id="close">Закрыть</button></div>
+<div id="items"></div>
+<p class="price" id="total"></p>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const shapes={
+jacket:'M60 30L85 20H115L140 30L165 55L175 170L150 175L145 100V215H55V100L50 175L25 170L35 55Z',
+bag:'M68 70V35Q68 15 100 15T132 35V70H158V200H42V70ZM80 70H120V35Q120 27 100 27T80 35Z',
+sweater:'M55 38H78Q100 58 122 38H145L175 175L155 178L138 90V195H62V90L45 178L25 175Z',
+jeans:'M55 15H145L148 75L140 220H108L100 95L92 220H60L52 75Z',
+shirt:'M72 32L100 58L128 32L155 50L172 175L152 180L132 82V210H68V82L48 180L28 175L45 50Z',
+belt:'M25 108H108V100H146V140H108V132H25ZM118 110V130H136V110ZM146 108H175V132H146Z'};
+const goods=[
+['Куртка из сукна','Верх',59.95,'jacket',['#1c1c1c','#3a3a3e']],
+['Двусторонняя сумка-шопер','Аксессуары',35.95,'bag',['#2d2823']],
+['Свитер с узором «ромбы»','Верх',55.95,'sweater',['#9a9a9a']],
+['Джинсы straight fit','Низ',39.95,'jeans',['#3b5978','#1d1d1d','#768292']],
+['Куртка из замши','Верх',69.95,'jacket',['#5a4334']],
+['Рубашка оверсайз из поплина','Верх',29.95,'shirt',['#ffffff']],
+['Ремень из кожи с пряжкой','Аксессуары',19.95,'belt',['#141414']],
+['Джинсы wide leg','Низ',39.95,'jeans',['#212223']]];
+const money=n=>n.toFixed(2).replace('.',',')+' €';
+const cart=[];
+let cat='Всё';
+function dots(box,colors,pick){
+colors.forEach(([c,name],i)=>{
+const b=document.createElement('button');
+b.className='dot'+(i?'':' on');b.style.background=c;b.setAttribute('aria-label',name);
+b.onclick=()=>{box.querySelector('.on').classList.remove('on');b.classList.add('on');pick(c,name)};
+box.append(b);
+});
+}
+function draw(){
+$('count').textContent=cart.length;
+$('items').innerHTML=cart.map((x,i)=>`<div class="row"><span>${x[0]}<br><b>${money(x[1])}</b></span><button data-i="${i}">Убрать</button></div>`).join('')||'<p>Пока пусто. Добавьте вещь из каталога.</p>';
+$('total').textContent=cart.length?'Итого: '+money(cart.reduce((s,x)=>s+x[1],0)):'';
+}
+function add(name,price,btn,label){
+cart.push([name,price]);draw();
+btn.textContent=btn.classList.contains('plus')?'✓':'Добавлено';
+setTimeout(()=>btn.textContent=label,900);
+}
+const cards=goods.map(([name,type,price,shape,colors])=>{
+const el=document.createElement('article');el.className='card';
+el.innerHTML=`<div class="pic"><svg viewBox="0 0 200 240" aria-hidden="true"><path d="${shapes[shape]}" fill="${colors[0]}" fill-rule="evenodd" stroke="#0003"/></svg><button class="plus" aria-label="Добавить: ${name}">+</button></div><h3>${name}</h3><div>${money(price)}</div><div class="dots"></div>`;
+let color=0;
+if(colors.length>1)dots(el.querySelector('.dots'),colors.map((c,i)=>[c,'Цвет '+(i+1)]),(c,n)=>{el.querySelector('path').setAttribute('fill',c);color=n});
+const plus=el.querySelector('.plus');
+plus.onclick=()=>add(colors.length>1?`${name}, ${(color||'Цвет 1').toLowerCase()}`:name,price,plus,'+');
+$('grid').append(el);
+return {el,name,type};
+});
+function filter(){
+const q=$('q').value.trim().toLowerCase();
+cards.forEach(c=>c.el.hidden=!((cat==='Всё'||c.type===cat)&&c.name.toLowerCase().includes(q)));
+$('empty').hidden=cards.some(c=>!c.el.hidden);
+}
+['Всё','Верх','Низ','Аксессуары'].forEach(t=>{
+const b=document.createElement('button');b.className='pill'+(t===cat?' on':'');b.textContent=t;
+b.onclick=()=>{cat=t;$('tools').querySelector('.on').classList.remove('on');b.classList.add('on');filter()};
+$('tools').insertBefore(b,$('q'));
+});
+$('q').oninput=filter;
+dots($('heroDots'),[['#14151a','чёрный'],['#1e90ff','голубой'],['#f4f3ef','мраморный']],(c,n)=>$('color').textContent=n);
+$('heroAdd').onclick=() => add('Шорты в клетку, '+$('color').textContent,22.95,$('heroAdd'),'Добавить в корзину');
+$('open').onclick=()=>$('cart').showModal();
+$('close').onclick=()=>$('cart').close();
+$('items').onclick=e=>{if(e.target.dataset.i){cart.splice(e.target.dataset.i,1);draw()}};
+draw();
+</script>
+</body>
+</html>
