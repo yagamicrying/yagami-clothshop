@@ -243,14 +243,33 @@ details p,details div{padding-top:8px;color:var(--mut);animation:slideUpCart .35
 .menu>div{padding:0 var(--p)}
 .menu img{height:100%;object-fit:cover;animation:zoomIn 1s var(--ease) both}
 
-footer{
-  background:#0f0f0f;color:#fafaf6;padding:var(--p);
-  transition:background-color .5s var(--ease-soft);
+.footer{background:#0f0f0f;color:#fafafa;font:400 14px/27px Inter,Arial,sans-serif}
+.footer *,.footer *::before{box-sizing:border-box;margin:0;padding:0}
+.footer a{color:inherit;text-decoration:none}
+.footer a:hover{text-decoration:underline;text-underline-offset:3px}
+.footer :focus-visible{outline:2px solid #fafafa;outline-offset:3px}
+.footer__top{height:138px;padding:48px 40px 0;border-bottom:1px solid #4a4a4a}
+.footer__logo{display:block;width:213px;height:auto;filter:none!important;margin:0}
+.footer__cols{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px;min-height:194px;padding:34px 40px 30px;border-bottom:1px solid #4a4a4a}
+.footer h2{font-size:11px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bdbdbd;margin-bottom:3px}
+.footer ul{list-style:none}
+.footer__form{display:flex;width:220px;border-bottom:1px solid #4a4a4a}
+.footer__form input{flex:1;min-width:0;border:0;background:none;color:inherit;font:500 14px/27px Inter,Arial,sans-serif;cursor:text}
+.footer__form input::placeholder{color:#fafafa;opacity:1}
+.footer__form button{border:0;background:none;color:inherit;font-size:16px;cursor:pointer;padding:0 4px}
+.footer__news>p{margin-bottom:5px}
+.footer__status{font-size:12px;min-height:27px;color:#d0d0d0}
+.footer__bottom{display:flex;justify-content:space-between;gap:16px;padding:14px 40px 13px;font-size:10px;line-height:17px;letter-spacing:.04em;color:#d0d0d0}
+@media(max-width:900px){.footer__cols{display:grid;grid-template-columns:1fr 1fr;gap:32px 16px}}
+@media(max-width:560px){
+  .footer__top{height:auto;padding:32px 16px}
+  .footer__logo{width:160px}
+  .footer__cols{padding:28px 16px}
+  .footer__news{grid-column:1/-1}
+  .footer__form{width:100%}
+  .footer__form input{font-size:16px}
+  .footer__bottom{padding:14px 16px;flex-wrap:wrap}
 }
-footer .logo{width:200px;filter:invert(1)!important;margin-bottom:36px}
-.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.cols a{display:block;padding:3px 0;transition:opacity .3s var(--ease),transform .3s var(--ease)}
-.cols a:hover{opacity:.6;transform:translateX(3px)}
 
 /* ВАЖНО: не ставим display:none на сам dialog — иначе showModal() не работает */
 dialog{
@@ -359,12 +378,51 @@ main{animation:pageIn .45s var(--ease) both}
 
 <main id="app"></main>
 
-<footer>
-  <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIIAAAAbCAYAAACwald2AAAEOUlEQVR4nO2bLVAbQRTHf2Q6kzrEVaU+VdSDAg+qeKKoB1c0OPBUJZ6q4qlqPCjwoBpPFBXvtj027+3tXbLLx/CfyUDudve/H2/f126WlpeXaYECmLSp+IbniXcRZTaBQfm3q7y/AobAiHjhWAVOI8s63JTt/wbG5fdY7AD7LfiuS64xzQS/Cd8Y+FpT5gzoR7T1DThv0Y/tkCDsAccRjayU5Y6BH8ig6iatX9ZrAld+t/w7LblGEXXn4XNIzReCtQl9FC37UXSMF5fECYGPL8At0vHU6CKa6J643bJIPn/CXzx8QSiQgc4jzV3gJ6KWcqCLqPCcfH/II3zZ4JuGC2wVdIXYs2tE9feBNWDdKD/EtuU3iBkB0SIal1+vTs2F+MY1fL+YNWd1fNfAB6VeU77rAIfDCNmkIT/thtmxu35YY3F9nCxVooZDxNnwMQU2ykY1FIjjpw34Dvho1HO4VDo5wLbFOyWfNiFT4H0LvjXs8YX4YsZ3r9QN8YVQINrIR924tTEfAQfuizMNBbp3OUUGGur0BNgGvivveojTuUiMkEHfKe+6iEDn4uuRzySBzPWW8ryLHYXtoTu+B9UHThAslRMTAVTLTpXnR5H1m8LaiYNEfJ+N503D0nlxjr7pdpGwvIoC3emfmTsnCNpiTYkLlarQTEuX2Q4uClq/e6Rx5CYG3wr5owhr011438+UMkcom9sJQk+poC1qHU6M56kEweJLFb5aGyNHuOxjQ3lWNRE7zDryMybBoYO9SG2cGUfmY61lW3WwzNanRHxWNvMpQskxtolwDq4P07HtYA+iSQq3rl7KidIEL6Wq1vhSCV4dLBMxZNbnU02Cg5VZfEloK7CvBZYTW4VpEhxegyC8unRvQ9xQH7nU5TroYKuLtupcW5iUR9aao5uSTwuzY7KDKXGCZBc1BE2CQwfbKWzr6WsLk1t9p1oYS/s8B/NkRXlBk+AQ0giDFp2xhGfYoq0YWFm9thFPHawwcZF8p8BD+bkn/t6Gto6aI6nC+QhaGLJCc61gpalTLYw2SU/Bt0iNUJ3zlMm4R3CCMDTea5kpC6voB09Ns5OxOES3120SYfPw1d0uagr/XCCL2XGCMEZ3NnpI2rLOM19FrpD5mJJmYU6NdtukxZ8jXxVZHNHqfYQN9CPOdeTW0TlygFGV0E3EHFjn9tahlTtbd//70E7YCiRDqWkdh22Dr89/FavxDZiNkoryeehOgpbm9fk0LaLxYTwLefxVH0mr2/XKTHh8p/EflrxbzJvI7aJF4NF5t4cdFu9AhvisuxYvgW+ArXUeGrZl3lvwE0rnLOYYNzRJKbCfmW+QkS+Lj6DdYh4hAnFL3M1ZH1sY6icBrhD1nOs3Frn5yMVlpZgniAoZYGesqrhCduUSaYVgitz3c1yfSTtRufk0ZOHzfYQQ+uWn6mw1/aHJG54p/gJgHvWuQt2xTQAAAABJRU5ErkJggg==" alt="ODDLY">
-  <div class="cols">
-    <div><a href="#catalog">Весь каталог</a><a href="#catalog-Свитеры">Свитеры</a><a href="#catalog-Украшения">Украшения</a></div>
-    <div><a href="#brands">Независимые бренды</a></div>
-    <div>© ODDLY 2026<br>Россия · ₽</div>
+<footer class="footer">
+  <div class="footer__top">
+    <a href="#home" aria-label="ODDLY, на главную">
+      <img class="footer__logo" width="213" height="44" alt="ODDLY" src="data:image/png;base64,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">
+    </a>
+  </div>
+  <div class="footer__cols">
+    <nav aria-label="Магазин">
+      <h2>Магазин</h2>
+      <ul>
+        <li><a href="#catalog">Весь каталог</a></li>
+        <li><a href="#catalog-Свитеры">Одежда</a></li>
+        <li><a href="#catalog-Украшения">Аксессуары</a></li>
+        <li><a href="#catalog-Украшения">Украшения</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Покупателям">
+      <h2>Покупателям</h2>
+      <ul>
+        <li><a href="#delivery">Доставка и возврат</a></li>
+        <li><a href="#sizes">Таблица размеров</a></li>
+        <li><a href="#contacts">Связаться с нами</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="О маркетплейсе">
+      <h2>О маркетплейсе</h2>
+      <ul>
+        <li><a href="#brands">Независимые бренды</a></li>
+        <li><a href="#editorial">Редакция ODDLY</a></li>
+        <li><a href="#partners">Стать партнёром</a></li>
+      </ul>
+    </nav>
+    <div class="footer__news">
+      <h2>Письма ODDLY</h2>
+      <p>Новые марки и редакционные подборки.</p>
+      <form class="footer__form">
+        <input type="email" name="email" placeholder="Ваш email" aria-label="Ваш email" autocomplete="email" required>
+        <button type="submit" aria-label="Подписаться">↗</button>
+      </form>
+      <p class="footer__status" role="status"></p>
+    </div>
+  </div>
+  <div class="footer__bottom">
+    <span>© ODDLY 2026</span>
+    <span>Россия · ₽</span>
   </div>
 </footer>
 
@@ -752,6 +810,13 @@ main{animation:pageIn .45s var(--ease) both}
   }
 
   window.addEventListener('hashchange', route);
+
+  /* ===== ПОДПИСКА В ПОДВАЛЕ ===== */
+  const newsletter = $('.footer__form');
+  if (newsletter) newsletter.addEventListener('submit', e => {
+    e.preventDefault();
+    $('.footer__status').textContent = 'Подписка пока не подключена.';
+  });
 
   /* ===== СТАРТ ===== */
   updateBadge();
