@@ -26,7 +26,7 @@ html{scroll-behavior:smooth}
 body{
   background:var(--bg);color:var(--ink);
   font:14px/1.45 Inter,Arial,sans-serif;
-  max-width:1440px;margin:auto;
+  width:100%;max-width:none;margin:0;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
   transition:background-color .5s var(--ease-soft), color .5s var(--ease-soft);
@@ -116,7 +116,7 @@ h2{font-size:clamp(28px,3.6vw,50px)}
 .hero h1{font-size:clamp(44px,8.3vw,118px);animation:fadeUp .9s var(--ease) both}
 .hero p{font-size:18px;color:var(--mut);max-width:30em;animation:fadeUp .9s .12s var(--ease) both}
 .hero .btn{animation:fadeUp .9s .24s var(--ease) both}
-.hero img{height:100%;max-height:610px;object-fit:cover;animation:zoomIn 1.2s var(--ease) both}
+.hero img{height:min(78vh,980px);min-height:620px;max-height:none;object-fit:cover;animation:zoomIn 1.2s var(--ease) both}
 
 .btn{
   display:inline-flex;justify-content:space-between;gap:40px;
@@ -292,6 +292,32 @@ dialog::backdrop{background:#0008;animation:fadeIn .35s var(--ease-soft) both}
 .toast.out{animation:toastIn .3s var(--ease) reverse both}
 
 main{animation:pageIn .45s var(--ease) both}
+
+
+/* Широкие desktop-экраны, включая 2560×1440 */
+@media(min-width:1600px){
+  :root{--p:clamp(48px,3vw,80px)}
+  header{height:88px}
+  .logo{width:148px}
+  nav{gap:36px}
+  .hero{grid-template-columns:40% 1fr}
+  .hero>div{gap:32px}
+  .hero h1{font-size:clamp(118px,8vw,190px)}
+  .hero p{font-size:21px}
+  h2{font-size:clamp(50px,3.2vw,68px)}
+  .head{padding-top:76px;padding-bottom:36px}
+  .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:44px 18px}
+  .pdp{gap:24px}
+  .info{gap:22px;padding-left:28px}
+  .info h1{font-size:clamp(50px,3vw,72px)}
+  .price{font-size:30px}
+  footer{padding-top:64px;padding-bottom:64px}
+}
+@media(min-width:2200px){
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:52px 22px}
+  .hero{grid-template-columns:38% 1fr}
+  .hero img{height:min(78vh,1080px)}
+}
 
 @media(max-width:800px){
   header{grid-template-columns:1fr auto 1fr;height:62px}
