@@ -65,7 +65,11 @@ async function ensureTicketsTable(env) {
 
 async function cdekRequest(request, env) {
   const url = new URL(request.url);
-  const action = url.searchParams.get("action");
+  let requestBody = {};
+  if (request.method === "POST") {
+    try { requestBody = await request.clone().json(); } catch {}
+  }
+  const action = url.searchParams.get("action") || requestBody.action;
   if (!["offices", "calculate", "byCoordinate"].includes(action || "")) {
     return json({ message: "Unknown or missing action" }, 400);
   }
@@ -103,8 +107,7 @@ async function cdekRequest(request, env) {
     if (method === "GET") {
       upstreamUrl.search = params.toString();
     } else {
-      let payload = {};
-      try { payload = await request.json(); } catch {}
+      const payload = { ...requestBody };
       delete payload.action;
       headers["content-type"] = "application/json";
       init.body = JSON.stringify(payload);
