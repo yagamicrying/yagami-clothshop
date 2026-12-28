@@ -450,6 +450,45 @@ footer input::placeholder,.footer input::placeholder{color:#b9a98a}
   .hero.editorial-hero{background:#0F0F12}
   .hero-wordmark{background:#3B0F18}
 }
+
+/* Contrast repair: keep every surface and its text in the ODDLY palette */
+:root,
+:root[data-theme="dark"],
+@media(prefers-color-scheme:dark) {
+}
+:root[data-theme="dark"]{
+  --bg:#F2E6C9;--ink:#0F0F12;--mut:#3B4A5A;
+  --line:rgba(44,30,23,.22);--soft:#e7d9ba;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#F2E6C9;--ink:#0F0F12;--mut:#3B4A5A;
+    --line:rgba(44,30,23,.22);--soft:#e7d9ba;color-scheme:light;
+  }
+}
+main,main *{color:inherit}
+main{color:#0F0F12}
+main .hero.editorial-hero{color:#F2E6C9}
+main .hero.editorial-hero .eyebrow{color:#B9A98A}
+main .hero.editorial-hero p:not(.eyebrow){color:#F2E6C9}
+main .hero-wordmark{color:#F2E6C9}
+main .head,main .controls,main .grid,main .pdp,main .menu{color:#0F0F12}
+main .card,main .card .name,main .card .price,main .info,
+main .idx a,main .menu a.big,main .empty,main summary{color:#0F0F12}
+main .card small,main .info details p,main .info details div,
+main .checkout-form label,main .checkout-note,main #mapStatus{color:#3B4A5A}
+dialog,dialog *{color:#0F0F12}
+dialog{background:#F2E6C9}
+dialog .btn{color:#F2E6C9}
+dialog .btn.ghost{color:#0F0F12}
+dialog .row .rname small,dialog .cart-empty{color:#3B4A5A}
+dialog input,dialog select{color:#0F0F12;background:#F2E6C9}
+dialog input::placeholder{color:#3B4A5A;opacity:1}
+select option{background:#F2E6C9;color:#0F0F12}
+#pickupMap .leaflet-control,
+#pickupMap .leaflet-control a{color:#0F0F12}
+.footer,.footer *{color:#F2E6C9}
+.footer h2,.footer__status,.footer__bottom{color:#d8cdb5}
 </style>
 </head>
 <body>
