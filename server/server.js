@@ -161,6 +161,24 @@ app.get("/api/product", requireAdmin, async (req, res) => {
   }
 });
 
+
+app.get("/api/catalog", (_req, res) => {
+  const products = db.prepare(`
+    SELECT id,title,brand,category,image,retail_price
+    FROM products ORDER BY imported_at DESC
+  `).all().map(p => ({
+    id: 100000 + p.id,
+    name: p.title,
+    brand: p.brand,
+    cat: p.category,
+    img: p.image || "",
+    price: p.retail_price,
+    sizes: ["S", "M", "L", "XL"]
+  }));
+  res.set("Cache-Control", "no-store");
+  res.json({ products });
+});
+
 app.post("/api/import", requireAdmin, (req, res) => {
   const p = req.body || {};
   const title = String(p.title || "").trim().slice(0, 240);
