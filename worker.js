@@ -374,7 +374,7 @@ async function api(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/health" || url.pathname.startsWith("/api/") || request.method === "OPTIONS") {
+    if (url.pathname === "/health" || url.pathname.startsWith("/api/") || url.pathname === "/cdek-service" || request.method === "OPTIONS") {
       return withCors(await api(request, env), request.headers.get("origin"), env);
     }
     if (url.pathname === "/admin" || url.pathname === "/admin/" || url.pathname === "/admin-import" || url.pathname === "/admin-import/") {
