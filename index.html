@@ -452,10 +452,6 @@ footer input::placeholder,.footer input::placeholder{color:#b9a98a}
 }
 
 /* Contrast repair: keep every surface and its text in the ODDLY palette */
-:root,
-:root[data-theme="dark"],
-@media(prefers-color-scheme:dark) {
-}
 :root[data-theme="dark"]{
   --bg:#F2E6C9;--ink:#0F0F12;--mut:#3B4A5A;
   --line:rgba(44,30,23,.22);--soft:#e7d9ba;color-scheme:light;
@@ -473,6 +469,10 @@ main .hero.editorial-hero .eyebrow{color:#B9A98A}
 main .hero.editorial-hero p:not(.eyebrow){color:#F2E6C9}
 main .hero-wordmark{color:#F2E6C9}
 main .head,main .controls,main .grid,main .pdp,main .menu{color:#0F0F12}
+main .btn{color:#F2E6C9}
+main .btn.ghost{color:#0F0F12}
+main .chips button,main .sz button{color:#0F0F12}
+main .chips .on,main .sz .on{color:#F2E6C9}
 main .card,main .card .name,main .card .price,main .info,
 main .idx a,main .menu a.big,main .empty,main summary{color:#0F0F12}
 main .card small,main .info details p,main .info details div,
