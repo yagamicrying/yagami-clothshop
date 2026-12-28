@@ -817,9 +817,8 @@ main{animation:pageIn .45s var(--ease) both}
      Адрес backend и токен настраиваются на admin-import.html.
      Публичный каталог не требует административного токена. */
   (async function loadImportedProducts(){
-    let apiBase = '';
-    try { apiBase = (localStorage.getItem('oddly_api_base') || '').replace(/\/$/, ''); } catch(e){}
-    if (!apiBase) return;
+    let apiBase = window.location.origin;
+    try { apiBase = (localStorage.getItem('oddly_api_base') || apiBase).replace(/\/$/, ''); } catch(e){}
     try {
       const response = await fetch(apiBase + '/api/catalog', {cache:'no-store'});
       if (!response.ok) return;
