@@ -10,5 +10,12 @@
       "/api/*",
       "/health"
     ]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yagami-clothshop",
+      "database_id": "ae6b63af-f65c-4907-9ce7-f40d8769448c"
+    }
+  ]
 }
