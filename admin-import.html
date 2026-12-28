@@ -51,14 +51,14 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
   <nav class="tabs" aria-label="Разделы админки"><button type="button" class="active" data-tab="imports">Импорт товаров</button><button type="button" data-tab="tickets">Тикеты <span id="ticketCount"></span></button></nav>
   <section class="panel" id="importsPanel">
   <section class="config">
-    <label>Адрес backend<input id="apiBase" type="url" placeholder="https://yagami-clothshop.yagamicrying.workers.dev"></label>
+    <label>Адрес backend<input id="apiBase" type="url" placeholder="Оставь пустым, если админка открыта на сайте ODDLY"></label>
     <label>Административный токен<input id="token" type="password" placeholder="ADMIN_TOKEN"></label>
   </section>
   <form class="search" id="searchForm">
     <input id="query" type="search" minlength="2" placeholder="Например: men's wool sweater" required>
     <button id="searchBtn">Найти товары</button>
   </form>
-  <div class="status" id="status" role="status">Укажи ADMIN_TOKEN. API уже работает на этом домене. Настройки сохраняются только в этом браузере.</div>
+  <div class="status" id="status" role="status">Укажи адрес Worker только если API размещён на другом домене. При открытии админки на сайте используется текущий домен. Настройки сохраняются только в этом браузере.</div>
   <section class="grid" id="results"><div class="empty">Здесь появятся результаты поиска.</div></section>
   </section>
   <section class="panel" id="ticketsPanel" hidden>
