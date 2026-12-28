@@ -27,15 +27,29 @@ function dbReady(env) {
 
 async function rapidGet(path, env) {
   if (!env.RAPIDAPI_KEY) throw new Error("На Worker не задан секрет RAPIDAPI_KEY.");
-  const host = env.RAPIDAPI_HOST || "aliexpress-api2.p.rapidapi.com";
+  const host = env.RAPIDAPI_HOST || "aliexpress-datahub.p.rapidapi.com";
   const response = await fetch("https://" + host + path, {
     headers: { "x-rapidapi-host": host, "x-rapidapi-key": env.RAPIDAPI_KEY }
   });
   const raw = await response.text();
   let data;
   try { data = JSON.parse(raw); } catch { throw new Error("RapidAPI вернул некорректный ответ."); }
-  if (!response.ok) throw new Error(data.message || "RapidAPI HTTP " + response.status);
+  if (!response.ok) throw new Error(data?.message || data?.error || "RapidAPI HTTP " + response.status);
+  if (data?.success === false) throw new Error(data?.message || data?.error || "DataHub не выполнил запрос.");
   return data;
+}
+
+function firstValue(...values) {
+  return values.find(v => v !== undefined && v !== null && v !== "");
+}
+
+function productList(data) {
+  const candidates = [
+    data?.data?.products, data?.data?.items, data?.products, data?.items,
+    data?.result?.products, data?.result?.items, data?.data?.result?.products,
+    data?.data?.result?.items
+  ];
+  return candidates.find(Array.isArray) || [];
 }
 
 function safeImage(value) {
@@ -52,38 +66,54 @@ function parsePrice(value) {
 }
 
 function normalizeSearch(data) {
-  const list = data?.body?.products || data?.products || [];
-  return list.map((p, index) => {
-    const price = parsePrice(p?.price?.current ?? p?.price);
+  return productList(data).map((p, index) => {
+    const url = String(firstValue(p?.productUrl, p?.product_url, p?.itemUrl, p?.item_url, p?.url, p?.productLink, p?.link) || "");
+    const id = firstValue(p?.itemId, p?.item_id, p?.productId, p?.product_id, p?.id, url.match(/(?:item|i)\/(\d+)/i)?.[1]);
+    const rawPrice = firstValue(p?.price?.current, p?.salePrice, p?.sale_price, p?.price, p?.targetSalePrice, p?.minPrice, "");
+    const price = parsePrice(rawPrice);
     return {
-      key: String(p?.url || p?.productId || index),
-      title: String(p?.title || "Без названия"),
-      url: String(p?.url || ""),
-      image: safeImage(p?.image || p?.images?.[0]),
-      sourcePrice: p?.price?.current ?? p?.price ?? "",
+      key: String(id || url || index),
+      itemId: String(id || ""),
+      title: String(firstValue(p?.title, p?.productTitle, p?.product_title, p?.name, "Без названия")),
+      url: url || (id ? "https://www.aliexpress.com/item/" + id + ".html" : ""),
+      image: safeImage(firstValue(p?.image, p?.imageUrl, p?.image_url, p?.productImage, p?.product_image, p?.images?.[0])),
+      sourcePrice: rawPrice,
       amount: price.amount,
-      currency: price.currency,
-      seller: p?.sellerInformation?.storeName || "",
-      soldCount: p?.soldCount ?? null
+      currency: String(firstValue(p?.currency, price.currency, "")),
+      seller: String(firstValue(p?.seller?.name, p?.sellerName, p?.seller_name, p?.storeName, "")),
+      soldCount: firstValue(p?.soldCount, p?.sold_count, p?.orders, null)
     };
-  }).filter(p => /^https?:\/\//i.test(p.url));
+  }).filter(p => p.url && /^https?:\/\//i.test(p.url));
+}
+
+function extractItem(data) {
+  const candidates = [
+    data?.data?.item, data?.data?.product, data?.item, data?.product,
+    data?.result?.item, data?.result?.product, data?.data, data?.result, data
+  ];
+  return candidates.find(v => v && typeof v === "object" && !Array.isArray(v)) || {};
 }
 
 function normalizeProduct(data, fallbackUrl) {
-  const p = data?.body || data;
-  const price = parsePrice(p?.price?.current ?? p?.price);
-  const images = p?.description?.detailedImages || p?.images || [];
+  const p = extractItem(data);
+  const sku = p?.sku || p?.skuInfo || p?.sku_info || {};
+  const rawPrice = firstValue(p?.price?.current, p?.salePrice, p?.sale_price, p?.price, sku?.def?.price, sku?.price, "");
+  const price = parsePrice(rawPrice);
+  const images = firstValue(p?.images, p?.imageList, p?.image_list, p?.gallery, []);
+  const image = Array.isArray(images) ? images[0] : images;
+  const itemId = firstValue(p?.itemId, p?.item_id, p?.productId, p?.product_id, fallbackUrl.match(/(?:item|i)\/(\d+)/i)?.[1], "");
   return {
-    source_url: String(data?.url || fallbackUrl),
-    title: String(p?.title || "Товар AliExpress"),
-    image: safeImage(images[0] || p?.image),
-    source_price: String(p?.price?.current ?? ""),
-    currency: price.currency,
-    seller: String(p?.sellerInformation?.storeName || ""),
-    rating: Number(p?.customerReview?.average) || null,
-    reviews_count: Number(p?.customerReview?.reviewsCount) || null,
-    sold_count: Number(p?.soldCount) || null,
-    description: ""
+    source_url: String(firstValue(p?.url, p?.productUrl, fallbackUrl)),
+    title: String(firstValue(p?.title, p?.productTitle, p?.product_title, p?.name, "Товар AliExpress")),
+    image: safeImage(firstValue(image?.url, image, p?.image, p?.imageUrl)),
+    source_price: String(rawPrice),
+    currency: String(firstValue(p?.currency, price.currency, "")),
+    seller: String(firstValue(p?.seller?.name, p?.sellerName, p?.seller_name, p?.storeName, "")),
+    rating: Number(firstValue(p?.rating, p?.averageRating, p?.average_rating, p?. 평가)) || null,
+    reviews_count: Number(firstValue(p?.reviewCount, p?.review_count, p?.reviewsCount, p?.reviews_count)) || null,
+    sold_count: Number(firstValue(p?.soldCount, p?.sold_count, p?.orders)) || null,
+    description: String(firstValue(p?.description, p?.descriptionText, p?.description_text, "")).slice(0, 5000),
+    item_id: String(itemId)
   };
 }
 
@@ -111,7 +141,7 @@ async function api(request, env) {
     const q = (url.searchParams.get("q") || "").trim();
     if (q.length < 2) return json({ error: "Введите минимум 2 символа." }, 400);
     try {
-      const data = await rapidGet("/search?SearchText=" + encodeURIComponent(q), env);
+      const data = await rapidGet("/item_search_2?q=" + encodeURIComponent(q) + "&page=1&locale=en_US&region=US&currency=USD", env);
       return json({ products: normalizeSearch(data), status: data?.pc_status ?? null });
     } catch (error) { return json({ error: error.message || "Ошибка поиска." }, 502); }
   }
@@ -123,7 +153,9 @@ async function api(request, env) {
       return json({ error: "Укажи корректную ссылку на товар AliExpress." }, 400);
     }
     try {
-      const data = await rapidGet("/product?url=" + encodeURIComponent(sourceUrl), env);
+      const itemId = sourceUrl.match(/(?:item|i)\/(\d+)/i)?.[1];
+      if (!itemId) return json({ error: "Не удалось извлечь ID товара из ссылки." }, 400);
+      const data = await rapidGet("/item_detail?itemId=" + encodeURIComponent(itemId) + "&currency=USD&region=US&locale=en_US", env);
       return json({ product: normalizeProduct(data, sourceUrl) });
     } catch (error) { return json({ error: error.message || "Не удалось получить товар." }, 502); }
   }
