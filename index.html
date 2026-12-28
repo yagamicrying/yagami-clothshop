@@ -360,6 +360,7 @@ header{height:82px;border-bottom:1px solid var(--line);grid-template-columns:1fr
 header nav{display:flex;grid-column:2}
 header .r{grid-column:3}
 .logo{width:136px}
+.pdp{grid-template-columns:1.2fr 1fr;gap:clamp(18px,4vw,64px)}
 .hero.editorial-hero{min-height:min(76vh,820px);grid-template-columns:1fr 1fr;background:#e8e0d5}
 .editorial-hero>div{padding:clamp(32px,7vw,110px);gap:28px}
 .editorial-hero h1{font-size:clamp(88px,17vw,250px);letter-spacing:-.105em;line-height:.72}
@@ -787,7 +788,7 @@ header .r{grid-column:3}
 
     grid.innerHTML = list.length
       ? list.map(cardHTML).join('')
-      : '<div class="empty">Ничего не найдено. Попробуйте изменить запрос.</div>';
+      : '<div class="empty">' + (PRODUCTS.length ? 'Ничего не найдено. Попробуйте изменить запрос.' : 'Каталог пока пуст. Добавьте товары через админку.') + '</div>';
 
     observeReveals(grid);
   }
