@@ -10,21 +10,30 @@
 - `migrations/0001_init.sql` — схема D1.
 - `wrangler.jsonc` — конфигурация Cloudflare.
 
-## Запуск
+## Локальный запуск
+
+Требуется Node.js 20+.
 
 ```bash
 npm install
-npx wrangler dev
+npm run dev
 ```
 
-## Публикация
+Витрина: `http://localhost:8787/`. Админка: `http://localhost:8787/admin`.
+
+## Миграции и публикация
 
 ```bash
-npx wrangler d1 migrations apply yagami-clothshop --local
-npx wrangler deploy
+npm run db:migrate:local
+npm run dev
 ```
 
-Для production D1: `npx wrangler d1 migrations apply yagami-clothshop --remote`.
+Для production D1 и деплоя:
+
+```bash
+npm run db:migrate:remote
+npm run deploy
+```
 
 ## Bindings и secrets
 
@@ -34,7 +43,7 @@ npx wrangler deploy
 - Variable `RAPIDAPI_HOST` — необязательный hostname RapidAPI.
 - Variable `ALLOWED_ORIGIN` — необязательный allowlist origin.
 
-Секреты добавляются через Cloudflare Dashboard или `wrangler secret put`. Не добавляй их в файлы репозитория.
+Секреты добавляются через Cloudflare Dashboard или `npx wrangler secret put ADMIN_TOKEN` и `npx wrangler secret put RAPIDAPI_KEY`. Не добавляй их в файлы репозитория.
 
 ## API
 
