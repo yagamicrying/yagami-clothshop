@@ -398,6 +398,58 @@ header .r{grid-column:3}
  .hero-wordmark{min-height:220px;font-size:clamp(58px,15vw,100px)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 8px}
 }
+
+/* ODDLY — Candlelight / Burgundy palette */
+:root{
+  --bg:#F2E6C9;
+  --ink:#0F0F12;
+  --mut:#3B4A5A;
+  --line:rgba(44,30,23,.22);
+  --soft:#e7d9ba;
+  --p:clamp(18px,4vw,64px);
+  color-scheme:light;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:Arial,Helvetica,sans-serif}
+a{color:inherit}
+header{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.logo{color:var(--ink)}
+header nav a,header .r a{color:var(--ink)}
+header nav a:hover,header .r a:hover{color:#3B0F18}
+.hero.editorial-hero{background:#0F0F12;color:#F2E6C9}
+.editorial-hero>div{background:#0F0F12}
+.editorial-hero h1{color:#F2E6C9}
+.editorial-hero p:not(.eyebrow){color:#F2E6C9}
+.editorial-hero .eyebrow{color:#B9A98A}
+.hero-wordmark{background:#3B0F18;color:#F2E6C9}
+.btn{background:#3B0F18;color:#F2E6C9;border:1px solid #3B0F18}
+.btn:hover{background:#2C1E17;border-color:#2C1E17}
+.btn.ghost{background:transparent;color:#0F0F12;border-color:rgba(44,30,23,.38)}
+.btn.ghost:hover{background:#2C1E17;color:#F2E6C9}
+.bar{background:#2C1E17;color:#F2E6C9;border-color:#2C1E17}
+.head h2,.head a{color:#0F0F12}
+.card{color:#0F0F12}
+.card .name,.card .price{color:#0F0F12}
+.card small,.eyebrow,.checkout-note,#mapStatus{color:#3B4A5A}
+.card a:hover .name{color:#3B0F18}
+.controls input,.controls select,.checkout-form select,.checkout-form input{
+  background:transparent;color:#0F0F12;border-color:rgba(44,30,23,.35)
+}
+.controls input::placeholder,.checkout-form input::placeholder{color:#3B4A5A;opacity:.8}
+.selected-point{background:#e7d9ba;color:#0F0F12;border:1px solid rgba(44,30,23,.15)}
+.pickup-map{background:#e7d9ba;border-color:rgba(44,30,23,.25)}
+.cart,.cart-drawer,.modal,.panel{background:#F2E6C9;color:#0F0F12}
+.cart-head,.cart-total{border-color:var(--line)}
+.icon-btn{color:#0F0F12}
+footer,.footer{background:#0F0F12;color:#F2E6C9}
+footer a,.footer a,footer p,.footer p{color:#F2E6C9}
+footer input,.footer input{background:transparent;color:#F2E6C9;border-color:rgba(242,230,201,.4)}
+footer input::placeholder,.footer input::placeholder{color:#b9a98a}
+::selection{background:#3B0F18;color:#F2E6C9}
+@media(max-width:800px){
+  .hero.editorial-hero{background:#0F0F12}
+  .hero-wordmark{background:#3B0F18}
+}
 </style>
 </head>
 <body>
