@@ -47,7 +47,7 @@ function safeImage(value) {
 
 function parsePrice(value) {
   const text = String(value ?? "").trim();
-  const match = text.replace(/\\s/g, "").match(/[0-9]+(?:[.,][0-9]+)?/);
+  const match = text.replace(/\s/g, "").match(/[0-9]+(?:[.,][0-9]+)?/);
   return { amount: match ? Number(match[0].replace(",", ".")) : null, currency: (text.match(/[A-Za-zА-Яа-я₽€$¥]+/) || [""])[0] };
 }
 
@@ -66,7 +66,7 @@ function normalizeSearch(data) {
       seller: p?.sellerInformation?.storeName || "",
       soldCount: p?.soldCount ?? null
     };
-  }).filter(p => /^https?:\\/\\//i.test(p.url));
+  }).filter(p => /^https?:\/\//i.test(p.url));
 }
 
 function normalizeProduct(data, fallbackUrl) {
@@ -119,7 +119,7 @@ async function api(request, env) {
   if (path === "/api/product" && request.method === "GET") {
     if (!requireAdmin(request, env)) return json({ error: "Нет доступа. Проверь ADMIN_TOKEN." }, 401);
     const sourceUrl = url.searchParams.get("url") || "";
-    if (!/^https?:\\/\\/(www\\.)?aliexpress\\.[^/]+\\/item\\//i.test(sourceUrl)) {
+    if (!/^https?:\/\/(www\.)?aliexpress\.[^/]+\/item\//i.test(sourceUrl)) {
       return json({ error: "Укажи корректную ссылку на товар AliExpress." }, 400);
     }
     try {
@@ -136,7 +136,7 @@ async function api(request, env) {
     const title = String(p.title || "").trim().slice(0, 240);
     const sourceUrl = String(p.source_url || "");
     const retailPrice = Number(p.retail_price);
-    if (!title || !/^https:\\/\\//i.test(sourceUrl) || !Number.isFinite(retailPrice) || retailPrice <= 0) {
+    if (!title || !/^https:\/\//i.test(sourceUrl) || !Number.isFinite(retailPrice) || retailPrice <= 0) {
       return json({ error: "Нужны название, HTTPS-ссылка и цена больше нуля." }, 400);
     }
     const sizes = Array.isArray(p.sizes) ? p.sizes.map(x => String(x).trim()).filter(Boolean).slice(0, 20) : [];
