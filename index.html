@@ -679,78 +679,109 @@ select option{background:#F2E6C9;color:#0F0F12}
     cartEl.innerHTML =
       '<div class="cart-head"><h2>Оформление заказа</h2><button class="icon-btn" id="cartClose" aria-label="Закрыть">✕</button></div>' +
       '<form id="orderForm" class="checkout-form">' +
-      '<p class="checkout-note">Выберите службу доставки и отметьте на карте место получения. Имя, фамилия и домашний адрес не нужны.</p>' +
-      '<label>Служба доставки<select name="delivery_method" id="deliveryMethod" required><option value="">Выбрать службу</option><option value="СДЭК">СДЭК</option><option value="Почта России">Почта России</option><option value="Wildberries">Wildberries</option></select></label>' +
-      '<div class="map-tools"><input id="placeSearch" type="search" placeholder="Город, адрес или ориентир" autocomplete="off"><button type="button" class="btn ghost" id="findPlace">Найти</button></div>' +
-      '<div id="pickupMap" class="pickup-map" role="application" aria-label="Карта выбора места получения"></div>' +
-      '<div class="map-actions"><button type="button" class="btn ghost" id="myLocation">Моё местоположение</button><span id="mapStatus" role="status">Найдите место и поставьте метку на карте.</span></div>' +
-      '<div class="selected-point" id="selectedPoint">Точка получения не выбрана</div>' +
-      '<p class="checkout-note">Важно: карта позволяет отметить место, но пока не подключена к реестрам ПВЗ СДЭК, Почты России и Wildberries. Наличие конкретного пункта и возможность отправки выбранной службой подтвердим вручную.</p>' +
+      '<p class="checkout-note">Выберите настоящий пункт выдачи СДЭК на карте. Личные данные и домашний адрес на этом этапе не нужны.</p>' +
+      '<div id="cdekStatus" class="checkout-note" role="status">Подготавливаем виджет СДЭК…</div>' +
+      '<div id="cdek-map" class="pickup-map" role="application" aria-label="Выбор пункта выдачи СДЭК"></div>' +
+      '<div class="selected-point" id="selectedPoint">Пункт выдачи не выбран</div>' +
+      '<div class="checkout-note" id="cdekEstimate">Срок и стоимость появятся после расчёта СДЭК. Значения зависят от города отправления и параметров посылки.</div>' +
+      '<p class="checkout-note">Расчёт предварительный. Перед отправкой мы подтвердим наличие товара, стоимость и срок вручную.</p>' +
       '<div class="cart-total"><span>Сумма товаров</span><span>' + fmt(cart.reduce((s,i)=>s+i.price*i.qty,0)) + '</span></div>' +
-      '<p class="checkout-note">Оплата на сайте и удержание средств до получения пока не подключены. После проверки заказа мы отдельно согласуем оплату. Деньги сейчас не списываются.</p>' +
+      '<p class="checkout-note">Оплата пока согласовывается отдельно. После отправки заявки мы проверим заказ и свяжемся с вами.</p>' +
       '<button class="btn" type="submit" id="placeOrder" disabled><span>Отправить заказ</span><span>→</span></button><p id="orderStatus" role="status" style="color:var(--mut)"></p></form>';
+
     let selectedPoint = null;
-    const status = $('#mapStatus');
+    let selectedTariff = null;
+    const status = $('#cdekStatus');
     const selected = $('#selectedPoint');
+    const estimate = $('#cdekEstimate');
     const submit = $('#placeOrder');
-    const setPoint = (lat, lon, label) => {
-      selectedPoint = {lat:Number(lat),lon:Number(lon),label:label || (Number(lat).toFixed(5)+', '+Number(lon).toFixed(5))};
-      selected.textContent = selectedPoint.label + ' · ' + selectedPoint.lat.toFixed(5) + ', ' + selectedPoint.lon.toFixed(5);
-      submit.disabled = !$('#deliveryMethod').value;
-    };
-    $('#deliveryMethod').addEventListener('change',()=>{submit.disabled=!selectedPoint || !$('#deliveryMethod').value;});
-    function loadMap(){
-      if(window.L) return Promise.resolve();
-      if(window.oddlyLeafletPromise) return window.oddlyLeafletPromise;
-      window.oddlyLeafletPromise = new Promise((resolve,reject)=>{
-        const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
-        const script=document.createElement('script'); script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        script.onload=resolve; script.onerror=()=>reject(new Error('Не удалось загрузить карту. Проверьте соединение.'));
-        document.head.appendChild(script);
-      });
-      return window.oddlyLeafletPromise;
-    }
-    loadMap().then(()=>{
-      const map=window.L.map('pickupMap').setView([55.751244,37.618423],11);
-      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-      let marker=null;
-      async function choose(lat,lon){
-        if(marker) marker.setLatLng([lat,lon]); else marker=window.L.marker([lat,lon]).addTo(map);
-        setPoint(lat,lon);
-        status.textContent='Определяем адрес…';
-        try{
-          const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon));
-          const d=await r.json(); const label=d.display_name || 'Выбранная точка';
-          setPoint(lat,lon,label); status.textContent='Точка отмечена на карте.';
-        }catch{status.textContent='Точка отмечена. Адрес определить не удалось.';}
+
+    const loadScript = src => new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src; script.async=true;
+      script.onload=resolve; script.onerror=()=>reject(new Error('Не удалось загрузить виджет СДЭК.'));
+      document.head.appendChild(script);
+    });
+
+    (async()=>{
+      try{
+        const configResponse=await fetch(window.location.origin+'/api/config',{cache:'no-store'});
+        const config=await configResponse.json();
+        if(!configResponse.ok) throw new Error('Не удалось получить настройки доставки.');
+        if(!config.cdekEnabled) throw new Error('Интеграция СДЭК ещё не настроена на сервере.');
+        if(!config.yandexMapsApiKey) throw new Error('Не задан публичный API-ключ Яндекс.Карт.');
+        if(!config.fromCity) throw new Error('Не задан город, из которого отправляются посылки. Нужен CDEK_FROM_CITY.');
+        await loadScript('https://cdn.jsdelivr.net/npm/@cdek-it/widget@4');
+        if(typeof window.CDEKWidget!=='function') throw new Error('Скрипт СДЭК загрузился некорректно.');
+
+        const parcels=[{width:10,height:10,length:10,weight:1000}];
+        window.oddlyCdekWidget=new window.CDEKWidget({
+          from:config.fromCity,
+          root:'cdek-map',
+          apiKey:config.yandexMapsApiKey,
+          servicePath:'/cdek-service',
+          canChoose:true,
+          popup:false,
+          lang:'rus',
+          currency:'RUB',
+          goods:parcels,
+          defaultLocation:config.fromCity,
+          hideDeliveryOptions:{office:false,door:true},
+          tariffs:{office:[233,137,139],door:[],pickup:[]},
+          onReady(){status.textContent='Выберите пункт выдачи СДЭК на карте.';},
+          onCalculate(prices){
+            const options=Array.isArray(prices?.office)?prices.office:[];
+            const valid=options.filter(t=>Number.isFinite(Number(t.period_min))&&Number.isFinite(Number(t.period_max)));
+            if(!valid.length){estimate.textContent='СДЭК не вернул срок для выбранного направления.';return;}
+            const t=valid.slice().sort((a,b)=>Number(a.period_min)-Number(b.period_min))[0];
+            selectedTariff=t;
+            estimate.textContent='Ориентировочный срок: '+t.period_min+'–'+t.period_max+' дн.'+
+              (Number.isFinite(Number(t.delivery_sum))?' · доставка от '+Number(t.delivery_sum).toLocaleString('ru-RU')+' ₽':'');
+          },
+          onChoose(type,tariff,target){
+            if(type!=='office' || !target || !target.code){
+              selectedPoint=null; selectedTariff=null; submit.disabled=true;
+              selected.textContent='Выбери пункт выдачи СДЭК, не доставку до двери.';
+              return;
+            }
+            selectedPoint={
+              code:String(target.code),
+              city:String(target.city||''),
+              address:String(target.address||''),
+              postal_code:String(target.postal_code||''),
+              work_time:String(target.work_time||''),
+              type:String(target.type||'PVZ')
+            };
+            selectedTariff=tariff||selectedTariff;
+            selected.textContent='СДЭК · '+selectedPoint.code+' · '+[selectedPoint.city,selectedPoint.address].filter(Boolean).join(', ')+
+              (selectedPoint.work_time?' · '+selectedPoint.work_time:'');
+            if(selectedTariff && Number.isFinite(Number(selectedTariff.period_max))){
+              estimate.textContent='Ориентировочный срок: '+selectedTariff.period_min+'–'+selectedTariff.period_max+' дн.'+
+                (Number.isFinite(Number(selectedTariff.delivery_sum))?' · доставка '+Number(selectedTariff.delivery_sum).toLocaleString('ru-RU')+' ₽':'');
+            }
+            submit.disabled=false;
+          }
+        });
+      }catch(error){
+        status.textContent=error.message||'Не удалось запустить виджет СДЭК.';
       }
-      map.on('click',e=>choose(e.latlng.lat,e.latlng.lng));
-      $('#findPlace').addEventListener('click',async()=>{
-        const q=$('#placeSearch').value.trim(); if(!q)return;
-        status.textContent='Ищем место…';
-        try{
-          const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));
-          const d=await r.json(); if(!d.length)throw new Error('Место не найдено.');
-          map.setView([Number(d[0].lat),Number(d[0].lon)],15); await choose(Number(d[0].lat),Number(d[0].lon),d[0].display_name);
-        }catch(error){status.textContent=error.message || 'Не удалось найти место.';}
-      });
-      $('#placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#findPlace').click();}});
-      $('#myLocation').addEventListener('click',()=>{
-        if(!navigator.geolocation){status.textContent='Геолокация недоступна.';return;}
-        status.textContent='Определяем местоположение…';
-        navigator.geolocation.getCurrentPosition(pos=>{map.setView([pos.coords.latitude,pos.coords.longitude],16);choose(pos.coords.latitude,pos.coords.longitude);},()=>{status.textContent='Не удалось получить геолокацию. Найдите место через поиск.';});
-      });
-      setTimeout(()=>map.invalidateSize(),100);
-    }).catch(error=>{status.textContent=error.message;});
+    })();
+
     const form=$('#orderForm');
     form.addEventListener('submit',async e=>{
       e.preventDefault();
-      if(!selectedPoint || !$('#deliveryMethod').value)return;
+      if(!selectedPoint)return;
       submit.disabled=true; $('#orderStatus').textContent='Сохраняем заказ…';
+      const estimateText=selectedTariff
+        ? 'Срок '+selectedTariff.period_min+'–'+selectedTariff.period_max+' дн.; доставка '+(selectedTariff.delivery_sum??'уточняется')+' ₽'
+        : 'Срок и стоимость уточняются';
+      const pickupLabel='СДЭК ПВЗ '+selectedPoint.code+' · '+[selectedPoint.city,selectedPoint.address].filter(Boolean).join(', ')+
+        (selectedPoint.postal_code?' · '+selectedPoint.postal_code:'')+' · '+estimateText;
       const data={
         customer_name:'Покупатель',phone:'',email:'',
-        delivery_method:$('#deliveryMethod').value,
-        pickup_point:selectedPoint.label+' ('+selectedPoint.lat.toFixed(6)+', '+selectedPoint.lon.toFixed(6)+')',
+        delivery_method:'СДЭК',
+        pickup_point:pickupLabel,
+        comment:'Выбран ПВЗ СДЭК: '+JSON.stringify(selectedPoint)+'; '+estimateText,
         payment_method:'Оплата после подтверждения заказа',
         items:cart.map(i=>({name:i.name,brand:i.brand,price:i.price,qty:i.qty,size:i.size,img:i.img,source_url:i.source_url}))
       };
