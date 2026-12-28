@@ -165,6 +165,7 @@ export default {
     if (url.pathname === "/health" || url.pathname.startsWith("/api/") || request.method === "OPTIONS") {
       return withCors(await api(request, env), request.headers.get("origin"), env);
     }
-    return env.ASSETS.fetch(request);
+    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/admin-import.html") return env.ASSETS.fetch(request);
+    return json({ error: "Not found" }, 404);
   }
 };
