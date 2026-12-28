@@ -148,12 +148,12 @@ async function api(request, env) {
   if (path === "/api/catalog" && request.method === "GET") {
     if (!dbReady(env)) return json({ products: [], setup_required: "D1 binding DB is not configured." });
     const { results = [] } = await env.DB.prepare(
-      "SELECT id,title,brand,category,image,retail_price,sizes,source_url FROM products ORDER BY imported_at DESC"
+      "SELECT id,title,brand,category,image,retail_price,sizes,source_url,description FROM products ORDER BY imported_at DESC"
     ).all();
     return json({ products: results.map(p => ({
       id: 100000 + p.id, name: p.title, brand: p.brand, cat: p.category,
       img: p.image || "", price: p.retail_price,
-      sizes: (() => { try { return JSON.parse(p.sizes || "[]"); } catch { return []; } })(), source_url: p.source_url || ""
+      sizes: (() => { try { return JSON.parse(p.sizes || "[]"); } catch { return []; } })(), source_url: p.source_url || "", description: p.description || ""
     })) });
   }
 
