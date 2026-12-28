@@ -816,7 +816,7 @@ main{animation:pageIn .45s var(--ease) both}
      Публичный каталог не требует административного токена. */
   (async function loadImportedProducts(){
     let apiBase = '';
-    try { apiBase = (localStorage.getItem('oddly_api_base') || '').replace(/\\/$/, ''); } catch(e){}
+    try { apiBase = (localStorage.getItem('oddly_api_base') || '').replace(/\/$/, ''); } catch(e){}
     if (!apiBase) return;
     try {
       const response = await fetch(apiBase + '/api/catalog', {cache:'no-store'});
