@@ -25,6 +25,21 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
 .price{font-weight:700;margin:12px 0}.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .card-actions input{padding:10px}.card-actions button{grid-column:1/-1}
 .empty{padding:44px 20px;text-align:center;color:var(--mut);border:1px dashed var(--line);grid-column:1/-1}
+.tabs{display:flex;gap:8px;margin:0 0 24px;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--mut);border-bottom:2px solid transparent;padding:14px 18px}
+.tabs button.active{color:var(--ink);border-color:var(--ink)}
+.panel[hidden]{display:none}
+.ticket{background:var(--panel);border:1px solid var(--line);padding:20px;margin:0 0 14px;display:grid;grid-template-columns:1fr auto;gap:16px}
+.ticket h2{font-size:18px;margin:0 0 8px}
+.ticket-meta{color:var(--mut);font-size:12px;margin-bottom:12px}
+.ticket-items{display:grid;gap:8px;margin:12px 0}
+.ticket-item{display:flex;gap:12px;align-items:center}
+.ticket-item img{width:64px;height:76px;object-fit:cover;background:#e8e1d8}
+.ticket-side{min-width:190px;display:flex;flex-direction:column;gap:8px}
+.ticket select{padding:11px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
+.ticket p{margin:4px 0}
+.ticket a{ text-decoration:underline}
+@media(max-width:650px){.ticket{grid-template-columns:1fr}.ticket-side{min-width:0}.tabs button{flex:1;padding:12px 8px}}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){main{padding-top:28px}.top{display:block}.config{grid-template-columns:1fr}.search{flex-direction:column}.grid{grid-template-columns:1fr 1fr}.card-body{padding:10px}.card-actions{grid-template-columns:1fr}.card-actions button{grid-column:auto}}
 </style>
@@ -33,6 +48,8 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
 <header><div class="logo">ODDLY</div><span>Import Center / AliExpress</span></header>
 <main>
   <div class="top"><div><h1>Импорт каталога</h1><p>Найди товар, назначь цену и добавь его в базу ODDLY.</p></div></div>
+  <nav class="tabs" aria-label="Разделы админки"><button type="button" class="active" data-tab="imports">Импорт товаров</button><button type="button" data-tab="tickets">Тикеты <span id="ticketCount"></span></button></nav>
+  <section class="panel" id="importsPanel">
   <section class="config">
     <label>Адрес backend<input id="apiBase" type="url" placeholder="https://yagami-clothshop.yagamicrying.workers.dev"></label>
     <label>Административный токен<input id="token" type="password" placeholder="ADMIN_TOKEN"></label>
@@ -43,6 +60,12 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
   </form>
   <div class="status" id="status" role="status">Укажи ADMIN_TOKEN. API уже работает на этом домене. Настройки сохраняются только в этом браузере.</div>
   <section class="grid" id="results"><div class="empty">Здесь появятся результаты поиска.</div></section>
+  </section>
+  <section class="panel" id="ticketsPanel" hidden>
+    <div class="top"><div><h1 style="font-size:clamp(30px,5vw,54px)">Тикеты</h1><p>Заказы покупателей и закупка товаров у поставщиков.</p></div><button type="button" class="secondary" id="refreshTickets">Обновить</button></div>
+    <div class="status" id="ticketStatus" role="status">Загрузи тикеты.</div>
+    <div id="ticketList"><div class="empty">Тикеты пока не загружены.</div></div>
+  </section>
 </main>
 <script>
 (() => {
@@ -60,6 +83,39 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
     const image = p.image ? '<img src="'+esc(p.image)+'" alt="" loading="lazy">' : '<div class="empty">Нет изображения</div>';
     return '<article class="card">'+image+'<div class="card-body"><h2>'+esc(p.title)+'</h2><div class="meta">'+esc(p.seller || 'Продавец не указан')+' · '+(p.soldCount ?? '—')+' продаж</div><div class="price">Цена поставщика: '+esc(p.sourcePrice || 'не указана')+'</div><div class="card-actions"><label>Цена ODDLY, ₽<input type="number" min="1" step="1" value="'+(p.amount ? Math.ceil(p.amount*100) : 3990)+'" id="retail-'+i+'"></label><label>Категория<input id="cat-'+i+'" value="Одежда"></label><label>Размеры / варианты<input id="sizes-'+i+'" placeholder="S, M, L или One size"></label><button data-import="'+i+'">Импортировать в ODDLY</button></div></div></article>';
   }
+  const ticketList=$('#ticketList'), ticketStatus=$('#ticketStatus');
+  const statuses=['Новый','Закупка','Заказан у поставщика','Отправлен','Доставлен','Отменён'];
+  function ticketCard(t){
+    const date=t.created_at ? new Date(t.created_at.replace(' ','T')+'Z').toLocaleString('ru-RU') : 'Дата не указана';
+    const items=(t.items||[]).map(i=>'<div class="ticket-item">'+(i.image?'<img src="'+esc(i.image)+'" alt="">':'')+'<div><strong>'+esc(i.name)+'</strong><div class="meta">'+esc(i.brand)+' · '+esc(i.size||'без размера')+' · '+esc(i.qty)+' шт. · '+esc(i.price)+' ₽</div>'+(i.source_url?'<a href="'+esc(i.source_url)+'" target="_blank" rel="noopener">Открыть товар у поставщика</a>':'<span class="meta">Ссылка поставщика не сохранена</span>')+'</div></div>').join('');
+    return '<article class="ticket"><div><h2>Заказ '+esc(String(t.id).slice(0,8).toUpperCase())+' · '+esc(t.customer_name)+'</h2><div class="ticket-meta">'+esc(date)+' · '+esc(t.phone)+(t.email?' · '+esc(t.email):'')+'</div><p><strong>Адрес:</strong> '+esc(t.address)+'</p><p><strong>Доставка:</strong> '+esc(t.delivery_method)+' · <strong>Оплата:</strong> '+esc(t.payment_method)+'</p>'+(t.comment?'<p><strong>Комментарий:</strong> '+esc(t.comment)+'</p>':'')+'<div class="ticket-items">'+items+'</div><strong>Итого: '+esc(t.total)+' ₽</strong></div><div class="ticket-side"><label>Статус закупки<select data-ticket-status="'+esc(t.id)+'">'+statuses.map(s=>'<option '+(s===t.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label><small class="ticket-meta">ID: '+esc(t.id)+'</small></div></article>';
+  }
+  async function loadTickets(){
+    ticketStatus.textContent='Загружаем тикеты…'; ticketList.innerHTML='';
+    try{
+      const response=await api('/api/tickets'); const data=await response.json();
+      if(!response.ok) throw new Error(data.error||'Не удалось загрузить тикеты.');
+      const tickets=data.tickets||[]; $('#ticketCount').textContent=tickets.length?'('+tickets.length+')':'';
+      ticketList.innerHTML=tickets.length?tickets.map(ticketCard).join(''):'<div class="empty">Пока нет заказов.</div>';
+      ticketStatus.textContent='Всего тикетов: '+tickets.length;
+    }catch(error){ticketStatus.textContent=error.message;ticketList.innerHTML='<div class="empty">Не удалось загрузить тикеты.</div>';}
+  }
+  document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===button));
+    const tickets=button.dataset.tab==='tickets'; $('#importsPanel').hidden=tickets; $('#ticketsPanel').hidden=!tickets;
+    if(tickets) loadTickets();
+  }));
+  $('#refreshTickets').addEventListener('click',loadTickets);
+  ticketList.addEventListener('change',async e=>{
+    const select=e.target.closest('[data-ticket-status]'); if(!select)return;
+    select.disabled=true;
+    try{
+      const response=await api('/api/tickets/'+encodeURIComponent(select.dataset.ticketStatus),{method:'PATCH',body:JSON.stringify({status:select.value})});
+      const data=await response.json(); if(!response.ok) throw new Error(data.error||'Не удалось обновить статус.');
+      ticketStatus.textContent='Статус обновлён.';
+    }catch(error){ticketStatus.textContent=error.message;loadTickets();}
+    finally{select.disabled=false;}
+  });
   let current = [];
   $('#searchForm').addEventListener('submit', async e => {
     e.preventDefault();
