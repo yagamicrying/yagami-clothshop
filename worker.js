@@ -197,7 +197,13 @@ export default {
     if (url.pathname === "/health" || url.pathname.startsWith("/api/") || request.method === "OPTIONS") {
       return withCors(await api(request, env), request.headers.get("origin"), env);
     }
-    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/admin-import.html") return env.ASSETS.fetch(request);
+    if (url.pathname === "/admin" || url.pathname === "/admin/" || url.pathname === "/admin-import" || url.pathname === "/admin-import/") {
+      const assetUrl = new URL("/admin-import.html", request.url);
+      return env.ASSETS.fetch(new Request(assetUrl, request));
+    }
+    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/admin-import.html") {
+      return env.ASSETS.fetch(request);
+    }
     return json({ error: "Not found" }, 404);
   }
 };
