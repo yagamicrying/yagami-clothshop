@@ -856,7 +856,8 @@ main{animation:pageIn .45s var(--ease) both}
           price:Number(p.price),
           cat:String(p.cat || 'Одежда'),
           img:String(p.img || svgPH('ODDLY')),
-          sizes:Array.isArray(p.sizes) ? p.sizes : [],\n          source_url:String(p.source_url || '')
+          sizes:Array.isArray(p.sizes) ? p.sizes : [],
+          source_url:String(p.source_url || '')
         });
         if (!CATS.includes(String(p.cat || 'Одежда'))) CATS.push(String(p.cat || 'Одежда'));
         if (!BRANDS.includes(String(p.brand || 'ODDLY'))) BRANDS.push(String(p.brand || 'ODDLY'));
