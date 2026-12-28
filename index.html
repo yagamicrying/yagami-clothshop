@@ -811,6 +811,40 @@ main{animation:pageIn .45s var(--ease) both}
 
   window.addEventListener('hashchange', route);
 
+  /* ===== ИМПОРТИРОВАННЫЕ ТОВАРЫ ODDLY =====
+     Адрес backend и токен настраиваются на admin-import.html.
+     Публичный каталог не требует административного токена. */
+  (async function loadImportedProducts(){
+    let apiBase = '';
+    try { apiBase = (localStorage.getItem('oddly_api_base') || '').replace(/\\/$/, ''); } catch(e){}
+    if (!apiBase) return;
+    try {
+      const response = await fetch(apiBase + '/api/catalog', {cache:'no-store'});
+      if (!response.ok) return;
+      const data = await response.json();
+      const imported = Array.isArray(data.products) ? data.products : [];
+      imported.forEach(p => {
+        if (!p || !p.id || !p.name || !Number.isFinite(Number(p.price))) return;
+        if (PRODUCTS.some(existing => existing.id === Number(p.id))) return;
+        PRODUCTS.push({
+          id:Number(p.id),
+          name:String(p.name),
+          brand:String(p.brand || 'ODDLY'),
+          price:Number(p.price),
+          cat:String(p.cat || 'Одежда'),
+          img:String(p.img || svgPH('ODDLY')),
+          sizes:Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['S','M','L','XL']
+        });
+        if (!CATS.includes(String(p.cat || 'Одежда'))) CATS.push(String(p.cat || 'Одежда'));
+        if (!BRANDS.includes(String(p.brand || 'ODDLY'))) BRANDS.push(String(p.brand || 'ODDLY'));
+      });
+      if (imported.length) route();
+    } catch(error) {
+      console.warn('ODDLY catalog sync unavailable:', error);
+    }
+  })();
+
+
   /* ===== ПОДПИСКА В ПОДВАЛЕ ===== */
   const newsletter = $('.footer__form');
   if (newsletter) newsletter.addEventListener('submit', e => {
