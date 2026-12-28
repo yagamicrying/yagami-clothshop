@@ -71,7 +71,7 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
 (() => {
   const $ = s => document.querySelector(s);
   const base = $('#apiBase'), token = $('#token'), status = $('#status'), results = $('#results');
-  try { base.value = localStorage.getItem('oddly_api_base') || window.location.origin; } catch {}
+  base.value = window.location.origin;
   function headers(){ return {'Content-Type':'application/json','x-admin-token':token.value.trim()}; }
   function api(path, options={}) {
     const root = base.value.trim().replace(/\/$/,'');
@@ -121,7 +121,6 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
     e.preventDefault();
     $('#searchBtn').disabled = true; status.textContent = 'Ищем товары…'; results.innerHTML = '';
     try {
-      localStorage.setItem('oddly_api_base',base.value.trim());
       const r = await api('/api/search?q='+encodeURIComponent($('#query').value.trim()));
       const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Ошибка поиска');
       current = data.products || [];
