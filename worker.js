@@ -25,6 +25,27 @@ function dbReady(env) {
   return env.DB && typeof env.DB.prepare === "function";
 }
 
+async function ensureProductsTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_url TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    brand TEXT NOT NULL DEFAULT 'ODDLY',
+    category TEXT NOT NULL DEFAULT 'Одежда',
+    image TEXT,
+    source_price TEXT,
+    retail_price REAL NOT NULL,
+    currency TEXT,
+    seller TEXT,
+    rating REAL,
+    reviews_count INTEGER,
+    sold_count INTEGER,
+    description TEXT,
+    sizes TEXT NOT NULL DEFAULT '[]',
+    imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+}
+
 async function ensureTicketsTable(env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS tickets (
     id TEXT PRIMARY KEY,
@@ -147,6 +168,7 @@ async function api(request, env) {
 
   if (path === "/api/catalog" && request.method === "GET") {
     if (!dbReady(env)) return json({ products: [], setup_required: "D1 binding DB is not configured." });
+    await ensureProductsTable(env);
     const { results = [] } = await env.DB.prepare(
       "SELECT id,title,brand,category,image,retail_price,sizes,source_url,description FROM products ORDER BY imported_at DESC"
     ).all();
@@ -258,6 +280,7 @@ async function api(request, env) {
     }
     const sizes = Array.isArray(p.sizes) ? p.sizes.map(x => String(x).trim()).filter(Boolean).slice(0, 20) : [];
     try {
+      await ensureProductsTable(env);
       await env.DB.prepare(`INSERT INTO products
         (source_url,title,brand,category,image,source_price,retail_price,currency,seller,rating,reviews_count,sold_count,description,sizes)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
