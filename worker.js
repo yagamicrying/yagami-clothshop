@@ -161,14 +161,14 @@ async function api(request, env) {
     if (!dbReady(env)) return json({ error: "База заказов не подключена." }, 503);
     let body;
     try { body = await request.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
-    const name = String(body.customer_name || "").trim().slice(0,120);
+    const name = String(body.customer_name || "Покупатель").trim().slice(0,120);
     const phone = String(body.phone || "").trim().slice(0,40);
     const email = String(body.email || "").trim().slice(0,160);
-    const address = String(body.address || "").trim().slice(0,500);
+    const address = String(body.pickup_point || body.address || "").trim().slice(0,1000);
     const delivery = String(body.delivery_method || "").trim();
     const payment = String(body.payment_method || "").trim();
     const comment = String(body.comment || "").trim().slice(0,1000);
-    const allowedDelivery = ["СДЭК","Почта России","Яндекс Доставка","Самовывоз / согласовать"];
+    const allowedDelivery = ["СДЭК","Почта России","Wildberries"];
     const allowedPayment = ["Оплата после подтверждения заказа"];
     const rawItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
     const items = rawItems.map(i => {
@@ -180,10 +180,10 @@ async function api(request, env) {
         price, image:safeImage(i.img), source_url:String(i.source_url || "").slice(0,1000)
       };
     });
-    if (!name || !phone || !address || !allowedDelivery.includes(delivery) ||
+    if (!name || !address || !allowedDelivery.includes(delivery) ||
         !allowedPayment.includes(payment) || !items.length ||
         items.some(i => !i.name || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isFinite(i.price) || i.price <= 0)) {
-      return json({ error: "Проверь имя, телефон, адрес, способ доставки и состав корзины." }, 400);
+      return json({ error: "Выбери службу доставки и точку получения на карте. Проверь состав корзины." }, 400);
     }
     const total = items.reduce((sum,i)=>sum+i.price*i.qty,0);
     if (!Number.isFinite(total) || total <= 0) return json({ error: "Не удалось рассчитать сумму заказа." }, 400);
