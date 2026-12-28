@@ -384,7 +384,8 @@ header .r{grid-column:3}
 .checkout-note{font-size:12px;color:var(--mut);line-height:1.55}
 .map-tools{display:grid;grid-template-columns:1fr auto;gap:8px}
 .map-tools .btn{padding:12px}
-.pickup-map{height:300px;min-height:260px;background:#e5dfd5;border:1px solid var(--line);z-index:0}
+.pickup-map{height:360px;min-height:300px;background:#e8e8e5;border:1px solid rgba(15,15,18,.1);border-radius:12px;overflow:hidden;z-index:0;box-shadow:0 12px 32px rgba(15,15,18,.08)}
+.maplibregl-ctrl-group{border:0!important;border-radius:10px!important;overflow:hidden;box-shadow:0 2px 12px rgba(15,15,18,.14)!important}.maplibregl-ctrl-group button{width:34px;height:34px}.maplibregl-ctrl-attrib{font-size:10px;background:rgba(242,230,201,.88)!important;color:#0F0F12!important}.maplibregl-ctrl-attrib a{color:#3B4A5A!important}.cdek-map-marker{width:28px;height:28px;border:2px solid #F2E6C9;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#3B0F18;box-shadow:0 3px 10px rgba(15,15,18,.28);display:grid;place-items:center;cursor:pointer}.cdek-map-marker span{width:7px;height:7px;border-radius:50%;background:#F2E6C9;transform:rotate(45deg)}.maplibregl-popup-content{font:12px Arial,sans-serif;line-height:1.5;border-radius:10px;padding:12px;color:#0F0F12}.maplibregl-popup-content strong{font-size:13px}.maplibregl-popup-close-button{font-size:18px;padding:4px 8px}
 .map-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .map-actions .btn{padding:10px 12px;font-size:12px}
 #mapStatus{font-size:11px;color:var(--mut)}
@@ -706,7 +707,7 @@ select option{background:#F2E6C9;color:#0F0F12}
     const cityInput = $('#cdekCity');
     const results = $('#cdekResults');
     let cdekMap = null;
-    let cdekMarkers = null;
+    let cdekMarkers = [];
 
     const loadScript = src => new Promise((resolve,reject)=>{
       const script=document.createElement('script');
@@ -720,6 +721,10 @@ select option{background:#F2E6C9;color:#0F0F12}
       link.dataset.cdekMapStyle='1'; document.head.appendChild(link);
     };
     const escapeHtml = value => String(value||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    function clearCdekMarkers(){
+      cdekMarkers.forEach(marker=>marker.remove());
+      cdekMarkers=[];
+    }
     function chooseCdekPoint(point){
       selectedPoint={
         code:'OSM-'+point.osm_type+'-'+point.osm_id,
@@ -731,7 +736,7 @@ select option{background:#F2E6C9;color:#0F0F12}
       };
       selected.textContent='СДЭК · '+selectedPoint.address;
       submit.disabled=false;
-      if(cdekMap) cdekMap.setView([selectedPoint.latitude,selectedPoint.longitude],16);
+      if(cdekMap) cdekMap.flyTo({center:[selectedPoint.longitude,selectedPoint.latitude],zoom:16,duration:650});
     }
     function renderCdekResults(points){
       results.innerHTML='';
@@ -740,7 +745,8 @@ select option{background:#F2E6C9;color:#0F0F12}
       results.querySelectorAll('[data-cdek-index]').forEach(button=>button.addEventListener('click',()=>{
         const point=points[Number(button.dataset.cdekIndex)];
         chooseCdekPoint(point);
-        cdekMarkers?.eachLayer(marker=>{if(marker.options.pointId===String(point.osm_id)) marker.openPopup();});
+        const marker=cdekMarkers.find(item=>item.pointId===String(point.osm_id));
+        marker?.getPopup()?.addTo(cdekMap);
       }));
     }
     async function findCdekPoints(){
@@ -759,42 +765,54 @@ select option{background:#F2E6C9;color:#0F0F12}
           return /сдэк|cdek/i.test(text) && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon));
         });
         renderCdekResults(points);
+        clearCdekMarkers();
         if(points.length){
-          const bounds=[];
-          cdekMarkers.clearLayers();
+          const bounds=new maplibregl.LngLatBounds();
           points.forEach(point=>{
-            const marker=L.marker([Number(point.lat),Number(point.lon)],{pointId:String(point.osm_id)});
-            marker.bindPopup('<strong>'+escapeHtml(point.name||'Пункт СДЭК')+'</strong><br>'+escapeHtml(point.display_name)+'<br><button type="button" class="cdek-popup-choose" data-osm="'+escapeHtml(point.osm_id)+'">Выбрать этот пункт</button>');
-            marker.addTo(cdekMarkers);
-            bounds.push([Number(point.lat),Number(point.lon)]);
-          });
-          cdekMap.fitBounds(bounds,{padding:[24,24],maxZoom:13});
-          cdekMap.once('popupopen',event=>{
-            const button=event.popup.getElement()?.querySelector('.cdek-popup-choose');
-            if(button) button.addEventListener('click',()=>{
-              const point=points.find(p=>String(p.osm_id)===button.dataset.osm);
-              if(point) chooseCdekPoint(point);
+            const element=document.createElement('button');
+            element.type='button'; element.className='cdek-map-marker';
+            element.setAttribute('aria-label','Выбрать пункт СДЭК');
+            element.innerHTML='<span></span>';
+            const popup=new maplibregl.Popup({offset:18,closeButton:true,maxWidth:'280px'})
+              .setHTML('<strong>'+escapeHtml(point.name||'Пункт СДЭК')+'</strong><br><span>'+escapeHtml(point.display_name)+'</span><br><button type="button" class="cdek-popup-choose" data-osm="'+escapeHtml(point.osm_id)+'">Выбрать пункт</button>');
+            const marker=new maplibregl.Marker({element,anchor:'bottom'})
+              .setLngLat([Number(point.lon),Number(point.lat)]).setPopup(popup).addTo(cdekMap);
+            marker.pointId=String(point.osm_id);
+            element.addEventListener('click',()=>marker.togglePopup());
+            popup.on('open',()=>{
+              const button=popup.getElement()?.querySelector('.cdek-popup-choose');
+              button?.addEventListener('click',()=>chooseCdekPoint(point),{once:true});
             });
+            cdekMarkers.push(marker);
+            bounds.extend([Number(point.lon),Number(point.lat)]);
           });
+          cdekMap.fitBounds(bounds,{padding:56,maxZoom:13,duration:700});
         }
-        status.textContent='Найдено пунктов на OpenStreetMap: '+points.length+'. Данные могут быть неполными.';
+        status.textContent='Найдено отмеченных пунктов: '+points.length+'. Список OpenStreetMap может быть неполным.';
       }catch(error){status.textContent=error.message||'Не удалось найти пункты СДЭК.';}
     }
     (async()=>{
       try{
-        loadStyle('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
-        await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
-        if(!window.L) throw new Error('Карта не загрузилась.');
-        cdekMap=L.map('cdek-map').setView([55.751244,37.618423],10);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-          maxZoom:19,attribution:'&copy; OpenStreetMap'
-        }).addTo(cdekMap);
-        cdekMarkers=L.layerGroup().addTo(cdekMap);
-        status.textContent='Введи город, чтобы найти отмеченные пункты СДЭК.';
-        status.textContent='Введи город, чтобы найти отмеченные пункты СДЭК.';
-        $('#findCdek').addEventListener('click',findCdekPoints);
-        cityInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCdekPoints();}});
-        setTimeout(()=>cdekMap.invalidateSize(),150);
+        loadStyle('https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css');
+        await loadScript('https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js');
+        if(!window.maplibregl) throw new Error('Карта не загрузилась.');
+        cdekMap=new maplibregl.Map({
+          container:'cdek-map',
+          style:'https://tiles.openfreemap.org/styles/positron',
+          center:[37.618423,55.751244],
+          zoom:10,
+          attributionControl:true
+        });
+        cdekMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+        cdekMap.on('load',()=>{
+          status.textContent='Введи город, чтобы найти отмеченные пункты СДЭК.';
+          $('#findCdek').addEventListener('click',findCdekPoints);
+          cityInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCdekPoints();}});
+          setTimeout(()=>cdekMap.resize(),150);
+        });
+        cdekMap.on('error',event=>{
+          if(event?.error) status.textContent='Не удалось загрузить подложку карты. Попробуй обновить страницу.';
+        });
       }catch(error){status.textContent=error.message||'Не удалось запустить карту.';}
     })();
 
