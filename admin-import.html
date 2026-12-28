@@ -34,21 +34,21 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
 <main>
   <div class="top"><div><h1>Импорт каталога</h1><p>Найди товар, назначь цену и добавь его в базу ODDLY.</p></div></div>
   <section class="config">
-    <label>Адрес backend<input id="apiBase" type="url" placeholder="https://your-backend.example.com"></label>
+    <label>Адрес backend<input id="apiBase" type="url" placeholder="https://yagami-clothshop.yagamicrying.workers.dev"></label>
     <label>Административный токен<input id="token" type="password" placeholder="ADMIN_TOKEN"></label>
   </section>
   <form class="search" id="searchForm">
     <input id="query" type="search" minlength="2" placeholder="Например: men's wool sweater" required>
     <button id="searchBtn">Найти товары</button>
   </form>
-  <div class="status" id="status" role="status">Укажи адрес backend и ADMIN_TOKEN. Настройки сохраняются только в этом браузере.</div>
+  <div class="status" id="status" role="status">Укажи ADMIN_TOKEN. API уже работает на этом домене. Настройки сохраняются только в этом браузере.</div>
   <section class="grid" id="results"><div class="empty">Здесь появятся результаты поиска.</div></section>
 </main>
 <script>
 (() => {
   const $ = s => document.querySelector(s);
   const base = $('#apiBase'), token = $('#token'), status = $('#status'), results = $('#results');
-  try { base.value = localStorage.getItem('oddly_api_base') || ''; } catch {}
+  try { base.value = localStorage.getItem('oddly_api_base') || window.location.origin; } catch {}
   function headers(){ return {'Content-Type':'application/json','x-admin-token':token.value.trim()}; }
   function api(path, options={}) {
     const root = base.value.trim().replace(/\/$/,'');
