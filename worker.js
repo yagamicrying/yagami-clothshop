@@ -25,6 +25,23 @@ function dbReady(env) {
   return env.DB && typeof env.DB.prepare === "function";
 }
 
+async function ensureTicketsTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS tickets (
+    id TEXT PRIMARY KEY,
+    customer_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    email TEXT,
+    address TEXT NOT NULL,
+    delivery_method TEXT NOT NULL,
+    payment_method TEXT NOT NULL,
+    comment TEXT,
+    items TEXT NOT NULL,
+    total REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Новый',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+}
+
 async function rapidGet(path, env) {
   if (!env.RAPIDAPI_KEY) throw new Error("На Worker не задан секрет RAPIDAPI_KEY.");
   const host = env.RAPIDAPI_HOST || "aliexpress-datahub.p.rapidapi.com";
@@ -131,13 +148,67 @@ async function api(request, env) {
   if (path === "/api/catalog" && request.method === "GET") {
     if (!dbReady(env)) return json({ products: [], setup_required: "D1 binding DB is not configured." });
     const { results = [] } = await env.DB.prepare(
-      "SELECT id,title,brand,category,image,retail_price,sizes FROM products ORDER BY imported_at DESC"
+      "SELECT id,title,brand,category,image,retail_price,sizes,source_url FROM products ORDER BY imported_at DESC"
     ).all();
     return json({ products: results.map(p => ({
       id: 100000 + p.id, name: p.title, brand: p.brand, cat: p.category,
       img: p.image || "", price: p.retail_price,
-      sizes: (() => { try { return JSON.parse(p.sizes || "[]"); } catch { return []; } })()
+      sizes: (() => { try { return JSON.parse(p.sizes || "[]"); } catch { return []; } })(), source_url: p.source_url || ""
     })) });
+  }
+
+  if (path === "/api/orders" && request.method === "POST") {
+    if (!dbReady(env)) return json({ error: "База заказов не подключена." }, 503);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
+    const name = String(body.customer_name || "").trim().slice(0,120);
+    const phone = String(body.phone || "").trim().slice(0,40);
+    const email = String(body.email || "").trim().slice(0,160);
+    const address = String(body.address || "").trim().slice(0,500);
+    const delivery = String(body.delivery_method || "").trim().slice(0,100);
+    const payment = String(body.payment_method || "").trim().slice(0,100);
+    const comment = String(body.comment || "").trim().slice(0,1000);
+    const items = Array.isArray(body.items) ? body.items.slice(0,30).map(i => ({
+      name:String(i.name || "").slice(0,240), brand:String(i.brand || "ODDLY").slice(0,100),
+      size:String(i.size || "").slice(0,40), qty:Math.max(1,Math.min(99,Number(i.qty)||1)),
+      price:Math.max(0,Number(i.price)||0), image:safeImage(i.img), source_url:String(i.source_url || "").slice(0,1000)
+    })) : [];
+    if (!name || !phone || !address || !delivery || !payment || !items.length || items.some(i=>!i.name)) {
+      return json({ error: "Заполни имя, телефон, адрес, доставку, оплату и проверь корзину." }, 400);
+    }
+    const total = items.reduce((sum,i)=>sum+i.price*i.qty,0);
+    const id = crypto.randomUUID();
+    try {
+      await ensureTicketsTable(env);
+      await env.DB.prepare("INSERT INTO tickets (id,customer_name,phone,email,address,delivery_method,payment_method,comment,items,total) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        .bind(id,name,phone,email,address,delivery,payment,comment,JSON.stringify(items),total).run();
+      return json({ ok:true, ticket_id:id, message:"Заказ принят. Номер: "+id.slice(0,8).toUpperCase() },201);
+    } catch(error) { return json({ error:error.message || "Не удалось сохранить заказ." },500); }
+  }
+
+  if (path === "/api/tickets" && request.method === "GET") {
+    if (!requireAdmin(request, env)) return json({ error:"Нет доступа. Проверь ADMIN_TOKEN." },401);
+    if (!dbReady(env)) return json({ error:"База D1 не подключена." },503);
+    try {
+      await ensureTicketsTable(env);
+      const {results=[]}=await env.DB.prepare("SELECT * FROM tickets ORDER BY created_at DESC").all();
+      return json({ tickets:results.map(t=>({...t,items:(()=>{try{return JSON.parse(t.items||'[]')}catch{return []}})()})) });
+    } catch(error) { return json({error:error.message || "Не удалось загрузить тикеты."},500); }
+  }
+
+  if (path.startsWith("/api/tickets/") && request.method === "PATCH") {
+    if (!requireAdmin(request, env)) return json({ error:"Нет доступа. Проверь ADMIN_TOKEN." },401);
+    if (!dbReady(env)) return json({ error:"База D1 не подключена." },503);
+    const id=decodeURIComponent(path.slice("/api/tickets/".length));
+    let body; try { body=await request.json(); } catch { return json({error:"Некорректный JSON."},400); }
+    const allowed=["Новый","Закупка","Заказан у поставщика","Отправлен","Доставлен","Отменён"];
+    if (!allowed.includes(body.status)) return json({error:"Недопустимый статус."},400);
+    try {
+      await ensureTicketsTable(env);
+      const result=await env.DB.prepare("UPDATE tickets SET status=? WHERE id=?").bind(body.status,id).run();
+      if (!result.meta?.changes) return json({error:"Тикет не найден."},404);
+      return json({ok:true});
+    } catch(error) { return json({error:error.message || "Не удалось обновить статус."},500); }
   }
 
   if (path === "/api/search" && request.method === "GET") {
