@@ -6,7 +6,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const corsHeaders = (origin, env) => {
   const allowed = (env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
   if (!origin || !allowed.length || allowed.includes(origin)) {
-    return { "access-control-allow-origin": origin || "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type,x-admin-token", "vary": "origin" };
+    return { "access-control-allow-origin": origin || "*", "access-control-allow-methods": "GET,POST,PATCH,OPTIONS", "access-control-allow-headers": "content-type,x-admin-token", "vary": "origin" };
   }
   return {};
 };
