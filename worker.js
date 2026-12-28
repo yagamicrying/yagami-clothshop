@@ -63,6 +63,67 @@ async function ensureTicketsTable(env) {
   )`).run();
 }
 
+async function cdekRequest(request, env) {
+  const url = new URL(request.url);
+  const action = url.searchParams.get("action");
+  if (!["offices", "calculate", "byCoordinate"].includes(action || "")) {
+    return json({ message: "Unknown or missing action" }, 400);
+  }
+  if (!env.CDEK_ACCOUNT || !env.CDEK_PASSWORD) {
+    return json({ message: "CDEK integration credentials are not configured on the Worker." }, 503);
+  }
+  try {
+    const tokenResponse = await fetch("https://api.cdek.ru/v2/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", "accept": "application/json" },
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: env.CDEK_ACCOUNT,
+        client_secret: env.CDEK_PASSWORD
+      })
+    });
+    const tokenText = await tokenResponse.text();
+    let tokenData;
+    try { tokenData = JSON.parse(tokenText); } catch { return json({ message: "CDEK authorization returned invalid JSON." }, 502); }
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      return json({ message: "CDEK authorization failed.", details: tokenData }, 502);
+    }
+
+    const upstreamUrl = new URL("https://api.cdek.ru/v2/" + (
+      action === "offices" ? "deliverypoints" :
+      action === "calculate" ? "calculator/tarifflist" : "deliverypoints/byPolygons"
+    ));
+    const params = new URLSearchParams(url.searchParams);
+    params.delete("action");
+    let body;
+    const headers = { accept: "application/json", authorization: "Bearer " + tokenData.access_token,
+      "X-App-Name": "widget_pvz", "X-App-Version": "4.0.0", "User-Agent": "ODDLY-CDEK-Widget/4.0" };
+    const method = action === "calculate" ? "POST" : "GET";
+    const init = { method, headers };
+    if (method === "GET") {
+      upstreamUrl.search = params.toString();
+    } else {
+      let payload = {};
+      try { payload = await request.json(); } catch {}
+      delete payload.action;
+      headers["content-type"] = "application/json";
+      init.body = JSON.stringify(payload);
+    }
+    const upstream = await fetch(upstreamUrl, init);
+    const responseHeaders = new Headers({
+      "content-type": upstream.headers.get("content-type") || "application/json",
+      "cache-control": "no-store",
+      "X-Service-Version": "4.0.0"
+    });
+    for (const [key, value] of upstream.headers) {
+      if (key.toLowerCase().startsWith("x-")) responseHeaders.set(key, value);
+    }
+    return new Response(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
+  } catch (error) {
+    return json({ message: "CDEK service request failed.", details: String(error?.message || error) }, 502);
+  }
+}
+
 async function rapidGet(path, env) {
   if (!env.RAPIDAPI_KEY) throw new Error("На Worker не задан секрет RAPIDAPI_KEY.");
   const host = env.RAPIDAPI_HOST || "aliexpress-datahub.p.rapidapi.com";
@@ -165,6 +226,17 @@ async function api(request, env) {
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (path === "/health") return json({ ok: true, service: "oddly-worker" });
+  if (path === "/api/config" && request.method === "GET") {
+    return json({
+      cdekEnabled: Boolean(env.CDEK_ACCOUNT && env.CDEK_PASSWORD),
+      yandexMapsApiKey: env.YANDEX_MAPS_API_KEY || "",
+      fromCity: env.CDEK_FROM_CITY || ""
+    });
+  }
+  if (path === "/cdek-service" && (request.method === "GET" || request.method === "POST")) {
+    return cdekRequest(request, env);
+  }
+
 
   if (path === "/api/catalog" && request.method === "GET") {
     if (!dbReady(env)) return json({ products: [], setup_required: "D1 binding DB is not configured." });
