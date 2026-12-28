@@ -118,7 +118,7 @@
         results.innerHTML=points.length?points.map((p,i)=>'<button type="button" class="cdek-result" data-cdek-index="'+i+'"><strong>'+escapeHtml(p.name||'Пункт СДЭК')+'</strong><span>'+escapeHtml(p.display_name)+'</span></button>').join(''):'Пункты не найдены. Укажи адрес вручную.';
         results.querySelectorAll('[data-cdek-index]').forEach(button=>button.addEventListener('click',()=>chooseCdekPoint(points[Number(button.dataset.cdekIndex)])));
         cdekMarkers.forEach(marker=>marker.remove());cdekMarkers=[];
-        if(points.length&&cdekMap){const bounds=new maplibregl.LngLatBounds();points.forEach(point=>{const marker=new maplibregl.Marker().setLngLat([Number(point.lon),Number(point.lat)]).setPopup(new maplibregl.Popup({offset:18}).setText(point.display_name)).addTo(cdekMap);cdekMarkers.push(marker);bounds.extend([Number(point.lon),Number(point.lat)]);});cdekMap.fitBounds(bounds,{padding:35,duration:0,maxZoom:14});}
+        if(points.length&&cdekMap){const bounds=new maplibregl.LngLatBounds();points.forEach(point=>{const marker=new maplibregl.Marker().setLngLat([Number(point.lon),Number(point.lat)]).setPopup(new maplibregl.Popup({offset:18}).setText(point.display_name)).addTo(cdekMap);marker.getElement().addEventListener('click',()=>chooseCdekPoint(point));cdekMarkers.push(marker);bounds.extend([Number(point.lon),Number(point.lat)]);});cdekMap.fitBounds(bounds,{padding:35,duration:0,maxZoom:14});}
         status.textContent='Найдено отмеченных пунктов: '+points.length+'. Источник — OpenStreetMap.';
       }catch(error){status.textContent=error.message||'Не удалось найти пункты СДЭК.';}
     }
