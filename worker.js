@@ -109,7 +109,7 @@ function normalizeProduct(data, fallbackUrl) {
     source_price: String(rawPrice),
     currency: String(firstValue(p?.currency, price.currency, "")),
     seller: String(firstValue(p?.seller?.name, p?.sellerName, p?.seller_name, p?.storeName, "")),
-    rating: Number(firstValue(p?.rating, p?.averageRating, p?.average_rating, p?. 평가)) || null,
+    rating: Number(firstValue(p?.rating, p?.averageRating, p?.average_rating)) || null,
     reviews_count: Number(firstValue(p?.reviewCount, p?.review_count, p?.reviewsCount, p?.reviews_count)) || null,
     sold_count: Number(firstValue(p?.soldCount, p?.sold_count, p?.orders)) || null,
     description: String(firstValue(p?.description, p?.descriptionText, p?.description_text, "")).slice(0, 5000),
