@@ -717,17 +717,19 @@ main{animation:pageIn .45s var(--ease) both}
           '<h1>' + esc(p.name) + '</h1>' +
           '<div class="price">' + fmt(p.price) + '</div>' +
           '<div class="sz" role="radiogroup" aria-label="Размер">' +
-            p.sizes.map((s,i) =>
-              '<button class="' + (i===0?'on':'') + '" data-size="' + esc(s) + '" role="radio">' + esc(s) + '</button>'
-            ).join('') +
+            (p.sizes.length
+              ? p.sizes.map((s,i) =>
+                  '<button class="' + (i===0?'on':'') + '" data-size="' + esc(s) + '" role="radio">' + esc(s) + '</button>'
+                ).join('')
+              : '<span style="grid-column:1/-1;color:var(--mut);font-size:12px">Размеры / варианты уточняются</span>') +
           '</div>' +
-          '<button class="btn" id="addBtn"><span>Добавить в сумку</span><span>→</span></button>' +
+          '<button class="btn" id="addBtn" ' + (p.sizes.length ? '' : 'disabled') + '><span>' + (p.sizes.length ? 'Добавить в сумку' : 'Временно недоступно') + '</span><span>→</span></button>' +
           '<details open><summary>Описание</summary><p>Независимый бренд, ограниченный выпуск. Плотный материал, свободный крой.</p></details>' +
           '<details><summary>Доставка и возврат</summary><p>Доставка по России 2–5 дней. Возврат в течение 14 дней.</p></details>' +
         '</div>' +
       '</div>';
 
-    let selected = p.sizes[0];
+    let selected = p.sizes[0] || null;
     $$('.sz button', main).forEach(b => b.addEventListener('click', () => {
       $$('.sz button', main).forEach(x => x.classList.remove('on'));
       b.classList.add('on');
@@ -833,7 +835,7 @@ main{animation:pageIn .45s var(--ease) both}
           price:Number(p.price),
           cat:String(p.cat || 'Одежда'),
           img:String(p.img || svgPH('ODDLY')),
-          sizes:Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['S','M','L','XL']
+          sizes:Array.isArray(p.sizes) ? p.sizes : []
         });
         if (!CATS.includes(String(p.cat || 'Одежда'))) CATS.push(String(p.cat || 'Одежда'));
         if (!BRANDS.includes(String(p.brand || 'ODDLY'))) BRANDS.push(String(p.brand || 'ODDLY'));
