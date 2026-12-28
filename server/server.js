@@ -65,7 +65,7 @@ const insertProduct = db.prepare(`
     retail_price=excluded.retail_price, currency=excluded.currency,
     seller=excluded.seller, rating=excluded.rating,
     reviews_count=excluded.reviews_count, sold_count=excluded.sold_count,
-    description=excluded.description
+    description=excluded.description, sizes=excluded.sizes
 `);
 
 function requireAdmin(req, res, next) {
