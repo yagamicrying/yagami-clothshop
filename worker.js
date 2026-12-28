@@ -165,24 +165,34 @@ async function api(request, env) {
     const phone = String(body.phone || "").trim().slice(0,40);
     const email = String(body.email || "").trim().slice(0,160);
     const address = String(body.address || "").trim().slice(0,500);
-    const delivery = String(body.delivery_method || "").trim().slice(0,100);
-    const payment = String(body.payment_method || "").trim().slice(0,100);
+    const delivery = String(body.delivery_method || "").trim();
+    const payment = String(body.payment_method || "").trim();
     const comment = String(body.comment || "").trim().slice(0,1000);
-    const items = Array.isArray(body.items) ? body.items.slice(0,30).map(i => ({
-      name:String(i.name || "").slice(0,240), brand:String(i.brand || "ODDLY").slice(0,100),
-      size:String(i.size || "").slice(0,40), qty:Math.max(1,Math.min(99,Number(i.qty)||1)),
-      price:Math.max(0,Number(i.price)||0), image:safeImage(i.img), source_url:String(i.source_url || "").slice(0,1000)
-    })) : [];
-    if (!name || !phone || !address || !delivery || !payment || !items.length || items.some(i=>!i.name)) {
-      return json({ error: "Заполни имя, телефон, адрес, доставку, оплату и проверь корзину." }, 400);
+    const allowedDelivery = ["СДЭК","Почта России","Яндекс Доставка","Самовывоз / согласовать"];
+    const allowedPayment = ["Оплата после подтверждения заказа"];
+    const rawItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
+    const items = rawItems.map(i => {
+      const qty = Number(i.qty);
+      const price = Number(i.price);
+      return {
+        name:String(i.name || "").trim().slice(0,240), brand:String(i.brand || "ODDLY").slice(0,100),
+        size:String(i.size || "").slice(0,40), qty,
+        price, image:safeImage(i.img), source_url:String(i.source_url || "").slice(0,1000)
+      };
+    });
+    if (!name || !phone || !address || !allowedDelivery.includes(delivery) ||
+        !allowedPayment.includes(payment) || !items.length ||
+        items.some(i => !i.name || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isFinite(i.price) || i.price <= 0)) {
+      return json({ error: "Проверь имя, телефон, адрес, способ доставки и состав корзины." }, 400);
     }
     const total = items.reduce((sum,i)=>sum+i.price*i.qty,0);
+    if (!Number.isFinite(total) || total <= 0) return json({ error: "Не удалось рассчитать сумму заказа." }, 400);
     const id = crypto.randomUUID();
     try {
       await ensureTicketsTable(env);
       await env.DB.prepare("INSERT INTO tickets (id,customer_name,phone,email,address,delivery_method,payment_method,comment,items,total) VALUES (?,?,?,?,?,?,?,?,?,?)")
         .bind(id,name,phone,email,address,delivery,payment,comment,JSON.stringify(items),total).run();
-      return json({ ok:true, ticket_id:id, message:"Заказ принят. Номер: "+id.slice(0,8).toUpperCase() },201);
+      return json({ ok:true, ticket_id:id, message:"Заявка сохранена. Мы свяжемся с вами для подтверждения доставки и оплаты. Номер: "+id.slice(0,8).toUpperCase() },201);
     } catch(error) { return json({ error:error.message || "Не удалось сохранить заказ." },500); }
   }
 
