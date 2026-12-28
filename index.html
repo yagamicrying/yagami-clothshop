@@ -791,8 +791,7 @@ select option{background:#F2E6C9;color:#0F0F12}
         }).addTo(cdekMap);
         cdekMarkers=L.layerGroup().addTo(cdekMap);
         status.textContent='Введи город, чтобы найти отмеченные пункты СДЭК.';
-        cityInput.value='Новосибирск';
-        findCdekPoints();
+        status.textContent='Введи город, чтобы найти отмеченные пункты СДЭК.';
         $('#findCdek').addEventListener('click',findCdekPoints);
         cityInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findCdekPoints();}});
         setTimeout(()=>cdekMap.invalidateSize(),150);
