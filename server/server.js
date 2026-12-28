@@ -45,15 +45,20 @@ db.exec(`
     reviews_count INTEGER,
     sold_count INTEGER,
     description TEXT,
+    sizes TEXT NOT NULL DEFAULT '[]',
     imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )
 `);
+const columns = db.prepare("PRAGMA table_info(products)").all();
+if (!columns.some(column => column.name === "sizes")) {
+  db.exec("ALTER TABLE products ADD COLUMN sizes TEXT NOT NULL DEFAULT '[]'");
+}
 
 const insertProduct = db.prepare(`
   INSERT INTO products
-  (source_url,title,brand,category,image,source_price,retail_price,currency,seller,rating,reviews_count,sold_count,description)
+  (source_url,title,brand,category,image,source_price,retail_price,currency,seller,rating,reviews_count,sold_count,description,sizes)
   VALUES
-  (@source_url,@title,@brand,@category,@image,@source_price,@retail_price,@currency,@seller,@rating,@reviews_count,@sold_count,@description)
+  (@source_url,@title,@brand,@category,@image,@source_price,@retail_price,@currency,@seller,@rating,@reviews_count,@sold_count,@description,@sizes)
   ON CONFLICT(source_url) DO UPDATE SET
     title=excluded.title, brand=excluded.brand, category=excluded.category,
     image=excluded.image, source_price=excluded.source_price,
@@ -164,7 +169,7 @@ app.get("/api/product", requireAdmin, async (req, res) => {
 
 app.get("/api/catalog", (_req, res) => {
   const products = db.prepare(`
-    SELECT id,title,brand,category,image,retail_price
+    SELECT id,title,brand,category,image,retail_price,sizes
     FROM products ORDER BY imported_at DESC
   `).all().map(p => ({
     id: 100000 + p.id,
@@ -173,7 +178,7 @@ app.get("/api/catalog", (_req, res) => {
     cat: p.category,
     img: p.image || "",
     price: p.retail_price,
-    sizes: ["S", "M", "L", "XL"]
+    sizes: (() => { try { return JSON.parse(p.sizes || "[]"); } catch { return []; } })()
   }));
   res.set("Cache-Control", "no-store");
   res.json({ products });
@@ -201,7 +206,8 @@ app.post("/api/import", requireAdmin, (req, res) => {
       rating: Number(p.rating) || null,
       reviews_count: Number(p.reviews_count) || null,
       sold_count: Number(p.sold_count) || null,
-      description: String(p.description || "").slice(0, 5000)
+      description: String(p.description || "").slice(0, 5000),
+      sizes: JSON.stringify(Array.isArray(p.sizes) ? p.sizes.map(x => String(x).trim()).filter(Boolean).slice(0, 20) : [])
     });
     res.json({ ok: true, message: "Товар сохранён в базе импортёра." });
   } catch (error) {
