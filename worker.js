@@ -61,84 +61,7 @@ async function ensureTicketsTable(env) {
     status TEXT NOT NULL DEFAULT 'Новый',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`).run();
-}
-
-async function cdekRequest(request, env) {
-  const url = new URL(request.url);
-  let requestBody = {};
-  if (request.method === "POST") {
-    try { requestBody = await request.clone().json(); } catch {}
-  }
-  const action = url.searchParams.get("action") || requestBody.action;
-  if (!["offices", "calculate", "byCoordinate"].includes(action || "")) {
-    return json({ message: "Unknown or missing action" }, 400);
-  }
-  if (!env.CDEK_ACCOUNT || !env.CDEK_PASSWORD) {
-    return json({ message: "CDEK integration credentials are not configured on the Worker." }, 503);
-  }
-  try {
-    const tokenResponse = await fetch("https://api.cdek.ru/v2/oauth/token", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "accept": "application/json" },
-      body: new URLSearchParams({
-        grant_type: "client_credentials",
-        client_id: env.CDEK_ACCOUNT,
-        client_secret: env.CDEK_PASSWORD
-      })
-    });
-    const tokenText = await tokenResponse.text();
-    let tokenData;
-    try { tokenData = JSON.parse(tokenText); } catch { return json({ message: "CDEK authorization returned invalid JSON." }, 502); }
-    if (!tokenResponse.ok || !tokenData.access_token) {
-      return json({ message: "CDEK authorization failed.", details: tokenData }, 502);
-    }
-
-    const upstreamUrl = new URL("https://api.cdek.ru/v2/" + (
-      action === "offices" ? "deliverypoints" :
-      action === "calculate" ? "calculator/tarifflist" : "deliverypoints/byPolygons"
-    ));
-    const params = new URLSearchParams(url.searchParams);
-    params.delete("action");
-    let body;
-    const headers = { accept: "application/json", authorization: "Bearer " + tokenData.access_token,
-      "X-App-Name": "widget_pvz", "X-App-Version": "4.0.0", "User-Agent": "ODDLY-CDEK-Widget/4.0" };
-    const method = action === "calculate" ? "POST" : "GET";
-    const init = { method, headers };
-    if (method === "GET") {
-      upstreamUrl.search = params.toString();
-    } else {
-      const payload = { ...requestBody };
-      delete payload.action;
-      headers["content-type"] = "application/json";
-      init.body = JSON.stringify(payload);
-    }
-    const upstream = await fetch(upstreamUrl, init);
-    const responseHeaders = new Headers({
-      "content-type": upstream.headers.get("content-type") || "application/json",
-      "cache-control": "no-store",
-      "X-Service-Version": "4.0.0"
-    });
-    for (const [key, value] of upstream.headers) {
-      if (key.toLowerCase().startsWith("x-")) responseHeaders.set(key, value);
-    }
-    return new Response(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
-  } catch (error) {
-    return json({ message: "CDEK service request failed.", details: String(error?.message || error) }, 502);
-  }
-}
-
-async function rapidGet(path, env) {
-  if (!env.RAPIDAPI_KEY) throw new Error("На Worker не задан секрет RAPIDAPI_KEY.");
-  const host = env.RAPIDAPI_HOST || "aliexpress-datahub.p.rapidapi.com";
-  const response = await fetch("https://" + host + path, {
-    headers: { "x-rapidapi-host": host, "x-rapidapi-key": env.RAPIDAPI_KEY }
-  });
-  const raw = await response.text();
-  let data;
-  try { data = JSON.parse(raw); } catch { throw new Error("RapidAPI вернул некорректный ответ."); }
-  if (!response.ok) throw new Error(data?.message || data?.error || "RapidAPI HTTP " + response.status);
-  if (data?.success === false) throw new Error(data?.message || data?.error || "DataHub не выполнил запрос.");
-  return data;
+  try { await env.DB.prepare("ALTER TABLE tickets ADD COLUMN personal_data_consent INTEGER NOT NULL DEFAULT 0").run(); } catch {}
 }
 
 function firstValue(...values) {
@@ -229,18 +152,6 @@ async function api(request, env) {
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (path === "/health") return json({ ok: true, service: "oddly-worker" });
-  if (path === "/api/config" && request.method === "GET") {
-    return json({
-      cdekEnabled: Boolean(env.CDEK_ACCOUNT && env.CDEK_PASSWORD),
-      yandexMapsApiKey: env.YANDEX_MAPS_API_KEY || "",
-      fromCity: env.CDEK_FROM_CITY || ""
-    });
-  }
-  if (path === "/cdek-service" && (request.method === "GET" || request.method === "POST")) {
-    return cdekRequest(request, env);
-  }
-
-
   if (path === "/api/catalog" && request.method === "GET") {
     if (!dbReady(env)) return json({ products: [], setup_required: "D1 binding DB is not configured." });
     await ensureProductsTable(env);
@@ -258,39 +169,48 @@ async function api(request, env) {
     if (!dbReady(env)) return json({ error: "База заказов не подключена." }, 503);
     let body;
     try { body = await request.json(); } catch { return json({ error: "Некорректный JSON." }, 400); }
-    const name = String(body.customer_name || "Покупатель").trim().slice(0,120);
-    const phone = String(body.phone || "").trim().slice(0,40);
-    const email = String(body.email || "").trim().slice(0,160);
-    const address = String(body.pickup_point || body.address || "").trim().slice(0,1000);
+    const name = String(body.customer_name || "").trim().slice(0, 120);
+    const phone = String(body.phone || "").trim().slice(0, 40);
+    const phoneDigits = phone.replace(/\D/g, "");
+    const address = String(body.pickup_point || body.address || "").trim().slice(0, 1000);
     const delivery = String(body.delivery_method || "").trim();
-    const payment = String(body.payment_method || "").trim();
-    const comment = String(body.comment || "").trim().slice(0,1000);
-    const allowedDelivery = ["СДЭК","Почта России","Wildberries"];
-    const allowedPayment = ["Оплата после подтверждения заказа"];
-    const rawItems = Array.isArray(body.items) ? body.items.slice(0,30) : [];
-    const items = rawItems.map(i => {
-      const qty = Number(i.qty);
-      const price = Number(i.price);
-      return {
-        name:String(i.name || "").trim().slice(0,240), brand:String(i.brand || "ODDLY").slice(0,100),
-        size:String(i.size || "").slice(0,40), qty,
-        price, image:safeImage(i.img), source_url:String(i.source_url || "").slice(0,1000)
-      };
-    });
-    if (!name || !address || !allowedDelivery.includes(delivery) ||
-        !allowedPayment.includes(payment) || !items.length ||
-        items.some(i => !i.name || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99 || !Number.isFinite(i.price) || i.price <= 0)) {
-      return json({ error: "Выбери службу доставки и точку получения на карте. Проверь состав корзины." }, 400);
-    }
-    const total = items.reduce((sum,i)=>sum+i.price*i.qty,0);
-    if (!Number.isFinite(total) || total <= 0) return json({ error: "Не удалось рассчитать сумму заказа." }, 400);
-    const id = crypto.randomUUID();
+    const payment = "Оплата после подтверждения заказа";
+    const comment = String(body.comment || "").trim().slice(0, 1000);
+    if (!name) return json({ error: "Укажи имя покупателя." }, 400);
+    if (phoneDigits.length < 10) return json({ error: "Телефон должен содержать минимум 10 цифр." }, 400);
+    if (!address) return json({ error: "Укажи адрес пункта выдачи." }, 400);
+    if (delivery !== "СДЭК") return json({ error: "Сейчас доступна доставка только через СДЭК." }, 400);
+    if (body.personal_data_consent !== true) return json({ error: "Необходимо согласие на обработку персональных данных." }, 400);
+    const rawItems = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
+    if (!rawItems.length) return json({ error: "Корзина пуста." }, 400);
+    const requested = rawItems.map(item => Number(item && item.id) - 100000);
+    if (requested.some(id => !Number.isInteger(id) || id < 1)) return json({ error: "В заказе указан неизвестный товар." }, 409);
     try {
+      await ensureProductsTable(env);
       await ensureTicketsTable(env);
-      await env.DB.prepare("INSERT INTO tickets (id,customer_name,phone,email,address,delivery_method,payment_method,comment,items,total) VALUES (?,?,?,?,?,?,?,?,?,?)")
-        .bind(id,name,phone,email,address,delivery,payment,comment,JSON.stringify(items),total).run();
-      return json({ ok:true, ticket_id:id, message:"Заявка сохранена. Мы свяжемся с вами для подтверждения доставки и оплаты. Номер: "+id.slice(0,8).toUpperCase() },201);
-    } catch(error) { return json({ error:error.message || "Не удалось сохранить заказ." },500); }
+      const uniqueIds = [...new Set(requested)];
+      const placeholders = uniqueIds.map(() => "?").join(",");
+      const { results = [] } = await env.DB.prepare("SELECT id,title,brand,image,retail_price,sizes,source_url FROM products WHERE id IN (" + placeholders + ")").bind(...uniqueIds).all();
+      const products = new Map(results.map(product => [Number(product.id), product]));
+      const items = [];
+      for (let index = 0; index < rawItems.length; index++) {
+        const input = rawItems[index] || {}, product = products.get(requested[index]);
+        if (!product) return json({ error: "Один из товаров больше недоступен. Обнови каталог." }, 409);
+        const qty = Number(input.qty);
+        if (!Number.isInteger(qty) || qty < 1 || qty > 99) return json({ error: "Некорректное количество товара." }, 400);
+        let availableSizes = [];
+        try { availableSizes = JSON.parse(product.sizes || "[]"); } catch {}
+        const size = String(input.size || "").trim().slice(0, 40);
+        if (Array.isArray(availableSizes) && availableSizes.length && (!size || !availableSizes.includes(size))) return json({ error: "Выбери доступный размер для товара: " + product.title }, 400);
+        items.push({id:100000+Number(product.id),name:product.title,brand:product.brand||"ODDLY",size:size||null,qty,price:Number(product.retail_price),image:safeImage(product.image),img:safeImage(product.image),source_url:product.source_url||""});
+      }
+      const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      if (!Number.isFinite(total) || total <= 0) return json({ error: "Не удалось рассчитать сумму заказа." }, 400);
+      const id = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO tickets (id,customer_name,phone,email,address,delivery_method,payment_method,comment,items,total,personal_data_consent) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(id,name,phone,null,address,delivery,payment,comment,JSON.stringify(items),total,1).run();
+      return json({ok:true,ticket_id:id,message:"Заявка сохранена. Мы свяжемся с вами для подтверждения заказа. Номер: "+id.slice(0,8).toUpperCase()},201);
+    } catch (error) { return json({ error: error.message || "Не удалось сохранить заказ." }, 500); }
   }
 
   if (path === "/api/tickets" && request.method === "GET") {
@@ -377,7 +297,7 @@ async function api(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/health" || url.pathname.startsWith("/api/") || url.pathname === "/cdek-service" || request.method === "OPTIONS") {
+    if (url.pathname === "/health" || url.pathname.startsWith("/api/") || request.method === "OPTIONS") {
       return withCors(await api(request, env), request.headers.get("origin"), env);
     }
     if (url.pathname === "/admin" || url.pathname === "/admin/" || url.pathname === "/admin-import" || url.pathname === "/admin-import/") {

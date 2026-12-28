@@ -1,73 +1,4 @@
-<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ODDLY — Import Center</title>
-<style>
-:root{color-scheme:light;--bg:#f4f0e9;--ink:#271b10;--mut:#776b60;--line:#d7cec2;--panel:#fffdf9;--accent:#a67b5b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,Arial,sans-serif}
-header{height:72px;padding:0 4vw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.logo{font-size:25px;font-weight:800;letter-spacing:-.08em}header span{color:var(--mut);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
-main{max-width:1440px;margin:auto;padding:42px 4vw 80px}.top{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:28px}
-h1{font-size:clamp(36px,6vw,72px);line-height:.95;letter-spacing:-.07em;margin:0}p{color:var(--mut)}
-.config{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--panel);padding:18px;margin-bottom:24px;border:1px solid var(--line)}
-label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:12px}
-input{width:100%;min-width:0;padding:13px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
-.search{display:flex;gap:10px;margin-bottom:24px}.search input{flex:1}
-button{border:0;background:var(--ink);color:#fff;padding:13px 18px;font:600 13px/1.2 Inter,Arial,sans-serif;cursor:pointer}
-button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.status{min-height:24px;color:var(--mut);margin:10px 0 20px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);min-width:0}
-.card img{width:100%;aspect-ratio:4/4.7;object-fit:cover;background:#e8e1d8}
-.card-body{padding:16px}.card h2{font-size:16px;line-height:1.3;margin:0 0 8px}.meta{color:var(--mut);font-size:12px;min-height:36px}
-.price{font-weight:700;margin:12px 0}.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.card-actions input{padding:10px}.card-actions button{grid-column:1/-1}
-.empty{padding:44px 20px;text-align:center;color:var(--mut);border:1px dashed var(--line);grid-column:1/-1}
-.tabs{display:flex;gap:8px;margin:0 0 24px;border-bottom:1px solid var(--line)}
-.tabs button{background:transparent;color:var(--mut);border-bottom:2px solid transparent;padding:14px 18px}
-.tabs button.active{color:var(--ink);border-color:var(--ink)}
-.panel[hidden]{display:none}
-.ticket{background:var(--panel);border:1px solid var(--line);padding:20px;margin:0 0 14px;display:grid;grid-template-columns:1fr auto;gap:16px}
-.ticket h2{font-size:18px;margin:0 0 8px}
-.ticket-meta{color:var(--mut);font-size:12px;margin-bottom:12px}
-.ticket-items{display:grid;gap:8px;margin:12px 0}
-.ticket-item{display:flex;gap:12px;align-items:center}
-.ticket-item img{width:64px;height:76px;object-fit:cover;background:#e8e1d8}
-.ticket-side{min-width:190px;display:flex;flex-direction:column;gap:8px}
-.ticket select{padding:11px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
-.ticket p{margin:4px 0}
-.ticket a{ text-decoration:underline}
-@media(max-width:650px){.ticket{grid-template-columns:1fr}.ticket-side{min-width:0}.tabs button{flex:1;padding:12px 8px}}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){main{padding-top:28px}.top{display:block}.config{grid-template-columns:1fr}.search{flex-direction:column}.grid{grid-template-columns:1fr 1fr}.card-body{padding:10px}.card-actions{grid-template-columns:1fr}.card-actions button{grid-column:auto}}
-</style>
-</head>
-<body>
-<header><div class="logo">ODDLY</div><span>Import Center / AliExpress</span></header>
-<main>
-  <div class="top"><div><h1>Импорт каталога</h1><p>Найди товар, назначь цену и добавь его в базу ODDLY.</p></div></div>
-  <nav class="tabs" aria-label="Разделы админки"><button type="button" class="active" data-tab="imports">Импорт товаров</button><button type="button" data-tab="tickets">Тикеты <span id="ticketCount"></span></button></nav>
-  <section class="panel" id="importsPanel">
-  <section class="config">
-    <label>Адрес backend<input id="apiBase" type="url" placeholder="Оставь пустым, если админка открыта на сайте ODDLY"></label>
-    <label>Административный токен<input id="token" type="password" placeholder="ADMIN_TOKEN"></label>
-  </section>
-  <form class="search" id="searchForm">
-    <input id="query" type="search" minlength="2" placeholder="Например: men's wool sweater" required>
-    <button id="searchBtn">Найти товары</button>
-  </form>
-  <div class="status" id="status" role="status">Укажи адрес Worker только если API размещён на другом домене. При открытии админки на сайте используется текущий домен. Настройки сохраняются только в этом браузере.</div>
-  <section class="grid" id="results"><div class="empty">Здесь появятся результаты поиска.</div></section>
-  </section>
-  <section class="panel" id="ticketsPanel" hidden>
-    <div class="top"><div><h1 style="font-size:clamp(30px,5vw,54px)">Тикеты</h1><p>Заказы покупателей и закупка товаров у поставщиков.</p></div><button type="button" class="secondary" id="refreshTickets">Обновить</button></div>
-    <div class="status" id="ticketStatus" role="status">Загрузи тикеты.</div>
-    <div id="ticketList"><div class="empty">Тикеты пока не загружены.</div></div>
-  </section>
-</main>
-<script>
+
 (() => {
   const $ = s => document.querySelector(s);
   const base = $('#apiBase'), token = $('#token'), status = $('#status'), results = $('#results');
@@ -148,6 +79,3 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
     }catch(err){button.disabled=false;button.textContent='Повторить импорт';status.textContent=err.message;}
   });
 })();
-</script>
-</body>
-</html>
