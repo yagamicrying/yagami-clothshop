@@ -58,7 +58,7 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
   function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function card(p,i){
     const image = p.image ? '<img src="'+esc(p.image)+'" alt="" loading="lazy">' : '<div class="empty">Нет изображения</div>';
-    return '<article class="card">'+image+'<div class="card-body"><h2>'+esc(p.title)+'</h2><div class="meta">'+esc(p.seller || 'Продавец не указан')+' · '+(p.soldCount ?? '—')+' продаж</div><div class="price">Цена поставщика: '+esc(p.sourcePrice || 'не указана')+'</div><div class="card-actions"><label>Цена ODDLY, ₽<input type="number" min="1" step="1" value="'+(p.amount ? Math.ceil(p.amount*100) : 3990)+'" id="retail-'+i+'"></label><label>Категория<input id="cat-'+i+'" value="Одежда"></label><button data-import="'+i+'">Импортировать в ODDLY</button></div></div></article>';
+    return '<article class="card">'+image+'<div class="card-body"><h2>'+esc(p.title)+'</h2><div class="meta">'+esc(p.seller || 'Продавец не указан')+' · '+(p.soldCount ?? '—')+' продаж</div><div class="price">Цена поставщика: '+esc(p.sourcePrice || 'не указана')+'</div><div class="card-actions"><label>Цена ODDLY, ₽<input type="number" min="1" step="1" value="'+(p.amount ? Math.ceil(p.amount*100) : 3990)+'" id="retail-'+i+'"></label><label>Категория<input id="cat-'+i+'" value="Одежда"></label><label>Размеры / варианты<input id="sizes-'+i+'" placeholder="S, M, L или One size"></label><button data-import="'+i+'">Импортировать в ODDLY</button></div></div></article>';
   }
   let current = [];
   $('#searchForm').addEventListener('submit', async e => {
@@ -85,7 +85,8 @@ button:disabled{opacity:.45;cursor:wait}.secondary{background:transparent;color:
       const detailData = await detailResponse.json();
       if(!detailResponse.ok) throw new Error(detailData.error || 'Не удалось получить карточку товара');
       const detail = detailData.product || {};
-      const payload = {...detail,title:detail.title||p.title,image:detail.image||p.image,source_url:detail.source_url||p.url,source_price:detail.source_price||p.sourcePrice,currency:detail.currency||p.currency,seller:detail.seller||p.seller,retail_price:retail,category};
+      const sizes = $('#sizes-'+i).value.split(',').map(x=>x.trim()).filter(Boolean);
+      const payload = {...detail,title:detail.title||p.title,image:detail.image||p.image,source_url:detail.source_url||p.url,source_price:detail.source_price||p.sourcePrice,currency:detail.currency||p.currency,seller:detail.seller||p.seller,retail_price:retail,category,sizes};
       const saveResponse = await api('/api/import',{method:'POST',body:JSON.stringify(payload)});
       const saved = await saveResponse.json(); if(!saveResponse.ok) throw new Error(saved.error || 'Не удалось импортировать товар');
       button.textContent='Добавлено'; status.textContent=saved.message;
