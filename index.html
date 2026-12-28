@@ -507,7 +507,7 @@ main{animation:pageIn .45s var(--ease) both}
     const key = p.id + '|' + (size || '');
     const existing = cart.find(i => i.key === key);
     if (existing) existing.qty++;
-    else cart.push({key, id:p.id, name:p.name, brand:p.brand, price:p.price, img:p.img, size:size||null, qty:1});
+    else cart.push({key, id:p.id, name:p.name, brand:p.brand, price:p.price, img:p.img, source_url:p.source_url||"", size:size||null, qty:1});
     saveCart();
     updateBadge();
     badge.classList.remove('show');
@@ -548,11 +548,32 @@ main{animation:pageIn .45s var(--ease) both}
   }
   function checkout(){
     if (!cart.length) return;
-    toast('Заказ оформлен · спасибо!');
-    cart = [];
-    saveCart();
-    updateBadge();
-    cartEl.close();
+    cartEl.innerHTML =
+      '<div class="cart-head"><h2>Оформление заказа</h2><button class="icon-btn" id="cartClose" aria-label="Закрыть">✕</button></div>' +
+      '<form id="orderForm" style="display:grid;gap:12px;overflow:auto">' +
+      '<label>Имя<input name="customer_name" required autocomplete="name" style="width:100%;padding:12px;border:1px solid var(--line)"></label>' +
+      '<label>Телефон<input name="phone" type="tel" required autocomplete="tel" style="width:100%;padding:12px;border:1px solid var(--line)"></label>' +
+      '<label>Email<input name="email" type="email" autocomplete="email" style="width:100%;padding:12px;border:1px solid var(--line)"></label>' +
+      '<label>Адрес доставки<textarea name="address" required rows="3" style="width:100%;padding:12px;border:1px solid var(--line);resize:vertical"></textarea></label>' +
+      '<label>Способ доставки<select name="delivery_method" required style="width:100%;padding:12px;border:1px solid var(--line)"><option value="">Выбрать</option><option>СДЭК</option><option>Почта России</option><option>Яндекс Доставка</option><option>Самовывоз / согласовать</option></select></label>' +
+      '<label>Способ оплаты<select name="payment_method" required style="width:100%;padding:12px;border:1px solid var(--line)"><option value="">Выбрать</option><option>Перевод / по согласованию</option><option>Оплата при получении</option><option>Онлайн-оплата (позже)</option></select></label>' +
+      '<label>Комментарий<textarea name="comment" rows="2" style="width:100%;padding:12px;border:1px solid var(--line);resize:vertical"></textarea></label>' +
+      '<div class="cart-total"><span>Итого</span><span>' + fmt(cart.reduce((s,i)=>s+i.price*i.qty,0)) + '</span></div>' +
+      '<button class="btn" type="submit"><span>Отправить заказ</span><span>→</span></button><p id="orderStatus" role="status" style="color:var(--mut)"></p></form>';
+    const form=$('#orderForm');
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const submit=form.querySelector('button[type="submit"]'), status=$('#orderStatus');
+      submit.disabled=true; status.textContent='Сохраняем заказ…';
+      const data=Object.fromEntries(new FormData(form).entries());
+      data.items=cart.map(i=>({name:i.name,brand:i.brand,price:i.price,qty:i.qty,size:i.size,img:i.img,source_url:i.source_url}));
+      try {
+        const response=await fetch(window.location.origin+'/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        const result=await response.json();
+        if(!response.ok) throw new Error(result.error||'Не удалось оформить заказ.');
+        cart=[];saveCart();updateBadge();cartEl.close();toast(result.message||'Заказ принят.');
+      } catch(error) { status.textContent=error.message;submit.disabled=false; }
+    });
   }
 
   /* ===== ТОСТ ===== */
